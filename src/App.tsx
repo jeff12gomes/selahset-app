@@ -84,11 +84,16 @@ export default function App() {
 
   useEffect(() => {
     if (authState.status === 'ready' && authState.user) {
-      setMinistryVisible(Boolean(authState.profile?.churchId));
+      setMinistryVisible(true);
     } else if (!authState.user) {
       setMinistryVisible(false);
     }
-  }, [authState.profile?.churchId, authState.status, authState.user]);
+  }, [
+    authState.ministries.length,
+    authState.profile?.churchId,
+    authState.status,
+    authState.user,
+  ]);
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -159,13 +164,13 @@ export default function App() {
     authState.status === 'ready' &&
     authState.user &&
     activeProfile &&
-    (!activeProfile.churchId || ministryVisible)
+    ministryVisible
   ) {
     return (
       <MinistryWorkspace
-        mode={activeProfile.churchId ? 'ministry' : 'setup'}
+        mode={authState.ministries.length > 0 ? 'ministry' : 'setup'}
         profile={activeProfile}
-        onOpenLibrary={activeProfile.churchId ? () => setMinistryVisible(false) : undefined}
+        onOpenLibrary={() => setMinistryVisible(false)}
       />
     );
   }
@@ -212,7 +217,7 @@ export default function App() {
               onClick={() => {
                 if (authState.user && authState.status === 'error') {
                   void authState.retryProfile();
-                } else if (authState.profile?.churchId) {
+                } else if (authState.user) {
                   setMinistryVisible(true);
                 } else {
                   setLoginVisible(true);
@@ -223,7 +228,7 @@ export default function App() {
               <span>
                 {authState.status === 'error'
                   ? 'Tentar novamente'
-                  : authState.profile?.churchId
+                  : authState.user
                     ? 'Área do Ministério'
                     : 'Entrar'}
               </span>

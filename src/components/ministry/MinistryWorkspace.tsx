@@ -1,159 +1,494 @@
-import { FormEvent, useState } from 'react';
-import { ArrowLeft, ArrowRight, Building2, LogOut, Users } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import {
+  AudioLines,
+  CalendarDays,
+  ChevronDown,
+  CircleUserRound,
+  Home,
+  LogOut,
+  Menu,
+  MessageSquareText,
+  Music2,
+  Users,
+  X,
+} from 'lucide-react';
 import { SelahSetLogo } from '../brand/SelahSetLogo';
 import { useAuth, type UserProfile } from '../../contexts/AuthContext';
+import { MinistryHomePage } from '../../pages/ministry/MinistryHomePage';
+
+type MinistryPage = 'home' | 'schedules' | 'repertoire' | 'messages' | 'ministry';
+type Shortcut = 'availability' | 'panorama' | 'birthdays' | 'metronome';
+type Theme = 'light' | 'dark' | 'contrast';
+
+const navigation: Array<{
+  id: MinistryPage;
+  label: string;
+  icon: typeof Home;
+  description: string;
+}> = [
+  { id: 'home', label: 'Início', icon: Home, description: 'Painel inicial do ministério' },
+  { id: 'schedules', label: 'Escalas', icon: CalendarDays, description: 'Organize e acompanhe as escalas' },
+  { id: 'repertoire', label: 'Repertório', icon: Music2, description: 'Gerencie o repertório do ministério' },
+  { id: 'messages', label: 'Mensagens', icon: MessageSquareText, description: 'Comunicação da equipe' },
+  { id: 'ministry', label: 'Ministério', icon: Users, description: 'Membros e configurações do ministério' },
+];
+
+const shortcuts: Array<{ id: Shortcut; label: string }> = [
+  { id: 'availability', label: 'Indisponibilidades' },
+  { id: 'panorama', label: 'Panorama de escalas' },
+  { id: 'birthdays', label: 'Aniversariantes' },
+  { id: 'metronome', label: 'Metrônomo' },
+];
+
+function initials(name: string) {
+  return name
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part[0] ?? '')
+    .join('')
+    .toLocaleUpperCase('pt-BR');
+}
+
+function readTheme(): Theme {
+  const savedTheme = localStorage.getItem('selahset-theme');
+  return savedTheme === 'dark' || savedTheme === 'contrast' ? savedTheme : 'light';
+}
 
 interface MinistryWorkspaceProps {
-  mode: 'setup' | 'ministry';
+  mode?: 'setup' | 'ministry';
   profile: UserProfile;
   onOpenLibrary?: () => void;
 }
 
-export function MinistryWorkspace({
-  mode,
-  profile,
-  onOpenLibrary,
-}: MinistryWorkspaceProps) {
-  const { error, clearError, createChurch, joinChurch, signOutUser } = useAuth();
-  const [step, setStep] = useState<'options' | 'create' | 'join'>('options');
+export function MinistryWorkspace({ mode = 'ministry', profile, onOpenLibrary }: MinistryWorkspaceProps) {
+  const {
+    user,
+    ministries,
+    activeChurchId,
+    error,
+    clearError,
+    createChurch,
+    joinChurch,
+    selectMinistry,
+    signOutUser,
+  } = useAuth();
+  const [activePage, setActivePage] = useState<MinistryPage>('home');
+  const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
+  const [metronomeOpen, setMetronomeOpen] = useState(false);
+  const [bpm, setBpm] = useState(90);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [addingMinistry, setAddingMinistry] = useState(false);
+  const [quickAction, setQuickAction] = useState<
+    'availability' | 'schedules' | 'birthdays' | null
+  >(null);
+  const [quickActionRequest, setQuickActionRequest] = useState(0);
+  const [theme, setTheme] = useState<Theme>(readTheme);
   const [churchName, setChurchName] = useState('');
-  const [code, setCode] = useState('');
+  const [inviteCode, setInviteCode] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [setupError, setSetupError] = useState('');
+  const audioContext = useRef<AudioContext | null>(null);
+  const timer = useRef<number | null>(null);
+  const selectedMinistry =
+    ministries.find((ministry) => ministry.id === activeChurchId) ?? ministries[0] ?? null;
 
-  async function handleCreate(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setIsSubmitting(true);
-    clearError();
-    await createChurch(churchName);
-    setIsSubmitting(false);
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    localStorage.setItem('selahset-theme', theme);
+  }, [theme]);
+
+  function stopMetronome() {
+    if (timer.current !== null) {
+      window.clearInterval(timer.current);
+      timer.current = null;
+    }
+    setIsPlaying(false);
   }
 
-  async function handleJoin(event: FormEvent<HTMLFormElement>) {
+  useEffect(() => () => {
+    if (timer.current !== null) window.clearInterval(timer.current);
+    void audioContext.current?.close();
+  }, []);
+
+  async function playBeat() {
+    const Context = window.AudioContext;
+    if (!Context) {
+      setSetupError('Este navegador não oferece suporte a áudio para o metrônomo.');
+      return false;
+    }
+    const context = audioContext.current ?? new Context();
+    audioContext.current = context;
+    if (context.state === 'suspended') await context.resume();
+    const oscillator = context.createOscillator();
+    const gain = context.createGain();
+    oscillator.frequency.value = 1000;
+    gain.gain.setValueAtTime(0.16, context.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, context.currentTime + 0.045);
+    oscillator.connect(gain);
+    gain.connect(context.destination);
+    oscillator.start();
+    oscillator.stop(context.currentTime + 0.05);
+    return true;
+  }
+
+  function startMetronomeTimer(tempo: number) {
+    if (timer.current !== null) window.clearInterval(timer.current);
+    timer.current = window.setInterval(() => {
+      void playBeat();
+    }, 60_000 / tempo);
+    setIsPlaying(true);
+  }
+
+  async function toggleMetronome() {
+    if (isPlaying) {
+      stopMetronome();
+      return;
+    }
+    if (await playBeat()) startMetronomeTimer(bpm);
+  }
+
+  async function handleCreateChurch(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setIsSubmitting(true);
-    clearError();
-    await joinChurch(code);
+    setSetupError('');
+    const succeeded = await createChurch(churchName);
     setIsSubmitting(false);
+    if (succeeded) {
+      setAddingMinistry(false);
+      setChurchName('');
+    }
   }
+
+  async function handleJoinChurch(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setIsSubmitting(true);
+    setSetupError('');
+    const succeeded = await joinChurch(inviteCode);
+    setIsSubmitting(false);
+    if (succeeded) {
+      setAddingMinistry(false);
+      setInviteCode('');
+    }
+  }
+
+  function openShortcut(shortcut: Shortcut) {
+    setMobileDrawerOpen(false);
+    if (shortcut === 'metronome') {
+      setMetronomeOpen(true);
+      return;
+    }
+    setActivePage('home');
+    setQuickAction(shortcut === 'panorama' ? 'schedules' : shortcut);
+    setQuickActionRequest((request) => request + 1);
+  }
+
+  function selectPage(page: MinistryPage) {
+    setActivePage(page);
+    setMobileDrawerOpen(false);
+  }
+
+  if (mode === 'setup' || addingMinistry || !selectedMinistry) {
+    return (
+      <main className="ministry-page ministry-setup-page">
+        <header className="ministry-header">
+          <SelahSetLogo />
+          <div className="ministry-header-actions">
+            {onOpenLibrary && (
+              <button className="text-button" onClick={onOpenLibrary}>
+                Hinário Público
+              </button>
+            )}
+            {addingMinistry && selectedMinistry && (
+              <button className="text-button" onClick={() => setAddingMinistry(false)}>
+                Voltar ao ministério
+              </button>
+            )}
+            <button className="account-button" onClick={() => void signOutUser()}>
+              <LogOut size={16} /> Sair
+            </button>
+          </div>
+        </header>
+        {(error || setupError) && (
+          <div className="auth-error-banner" role="alert">
+            <span>{setupError || error}</span>
+            <button className="text-button" onClick={() => { clearError(); setSetupError(''); }}>
+              Fechar
+            </button>
+          </div>
+        )}
+        <section className="ministry-content">
+          <div className="ministry-card">
+            <span className="eyebrow">{addingMinistry ? 'ADICIONAR MINISTÉRIO' : 'SELAHSET · MINISTÉRIOS'}</span>
+            <h1>{addingMinistry ? 'Conecte-se a outro ministério' : 'Vamos organizar seu ministério?'}</h1>
+            <p>Crie um espaço para sua equipe ou entre em um ministério com um código de convite.</p>
+            <form className="auth-form ministry-form" onSubmit={(event) => void handleCreateChurch(event)}>
+              <label>
+                Nome do ministério ou igreja
+                <input
+                  required
+                  maxLength={100}
+                  value={churchName}
+                  onChange={(event) => setChurchName(event.target.value)}
+                  placeholder="Ex.: Ministério de Louvor"
+                />
+              </label>
+              <button className="primary-button auth-submit" disabled={isSubmitting}>
+                {isSubmitting ? 'Criando…' : 'Criar Novo Ministério/Igreja'}
+              </button>
+            </form>
+            <div className="setup-divider"><span>ou</span></div>
+            <form className="auth-form ministry-form" onSubmit={(event) => void handleJoinChurch(event)}>
+              <label>
+                Código de convite
+                <input
+                  required
+                  maxLength={16}
+                  value={inviteCode}
+                  onChange={(event) => setInviteCode(event.target.value)}
+                  placeholder="Ex.: LGSCXBFL"
+                />
+              </label>
+              <button className="outline-button auth-submit" disabled={isSubmitting}>
+                {isSubmitting ? 'Entrando…' : 'Entrar com Código de Convite'}
+              </button>
+            </form>
+          </div>
+        </section>
+      </main>
+    );
+  }
+
+  const selectedPage = navigation.find((item) => item.id === activePage) ?? navigation[0];
 
   return (
-    <main className="ministry-page">
-      <header className="ministry-header">
-        <SelahSetLogo />
-        <div className="ministry-header-actions">
-          {mode === 'ministry' && onOpenLibrary && (
-            <button className="text-button" onClick={onOpenLibrary}>
-              Abrir hinário
-            </button>
+    <div className="ministry-app-shell">
+      <aside className="ministry-sidebar">
+        <div className="ministry-sidebar-brand"><SelahSetLogo /></div>
+        <div className="ministry-user-card">
+          {user?.photoURL ? (
+            <img className="ministry-user-avatar" src={user.photoURL} alt="" referrerPolicy="no-referrer" />
+          ) : (
+            <span className="ministry-user-avatar ministry-user-initials">
+              {initials(user?.displayName ?? user?.email ?? 'Membro')}
+            </span>
           )}
-          <button className="account-button" onClick={() => void signOutUser()}>
-            <LogOut size={16} /> Sair
-          </button>
+          <div className="ministry-user-details">
+            <strong>{user?.displayName || user?.email?.split('@')[0] || 'Membro'}</strong>
+            <span>{user?.email}</span>
+          </div>
+          <div className="ministry-user-actions">
+            {onOpenLibrary && (
+              <button onClick={onOpenLibrary} aria-label="Voltar ao Hinário Público" title="Hinário Público">
+                <Music2 size={14} /> Hinário Público
+              </button>
+            )}
+            <button onClick={() => void signOutUser()} aria-label="Sair da conta" title="Sair">
+              <LogOut size={14} /> Sair
+            </button>
+          </div>
         </div>
-      </header>
 
-      {error && (
-        <div className="auth-error-banner" role="alert">
-          <span>{error}</span>
-          <button className="text-button" onClick={clearError} aria-label="Fechar mensagem">
-            Fechar
+        <span className="ministry-nav-label">MINISTÉRIO</span>
+        <nav className="ministry-nav" aria-label="Navegação do ministério">
+          {navigation.map(({ id, label, icon: Icon }) => (
+            <button
+              key={id}
+              className={`ministry-nav-item ${activePage === id ? 'active' : ''}`}
+              onClick={() => selectPage(id)}
+              aria-current={activePage === id ? 'page' : undefined}
+            >
+              <Icon size={18} />
+              <span>{label}</span>
+            </button>
+          ))}
+        </nav>
+
+        <span className="ministry-nav-label shortcut-nav-label">ATALHOS RÁPIDOS</span>
+        <nav className="ministry-shortcuts" aria-label="Atalhos rápidos">
+          {shortcuts.map((shortcut) => (
+            <button key={shortcut.id} onClick={() => openShortcut(shortcut.id)}>
+              {shortcut.id === 'metronome' ? <AudioLines size={16} /> : <CalendarDays size={16} />}
+              <span>{shortcut.label}</span>
+            </button>
+          ))}
+        </nav>
+        <div className="ministry-sidebar-footer">
+          <span className="ministry-version">SELAHSET · ÁREA DO MINISTÉRIO</span>
+        </div>
+      </aside>
+
+      <main className="ministry-main">
+        <header className="ministry-topbar">
+          <button
+            className="ministry-mobile-menu"
+            onClick={() => setMobileDrawerOpen((open) => !open)}
+            aria-label={mobileDrawerOpen ? 'Fechar menu' : 'Abrir menu'}
+            aria-expanded={mobileDrawerOpen}
+          >
+            {mobileDrawerOpen ? <X size={19} /> : <Menu size={19} />}
           </button>
+          <div className="ministry-breadcrumb">
+            <span>Área do Ministério</span>
+            <span>/</span>
+            <strong>{selectedPage.label}</strong>
+          </div>
+          <div className="ministry-topbar-actions">
+            <label className="ministry-theme-picker">
+              <span className="sr-only">Tema</span>
+              <select value={theme} onChange={(event) => setTheme(event.target.value as Theme)}>
+                <option value="light">Claro</option>
+                <option value="dark">Escuro</option>
+                <option value="contrast">Alto contraste</option>
+              </select>
+            </label>
+            <label className="ministry-switcher">
+              <CircleUserRound size={17} />
+              <span className="sr-only">Ministério ativo</span>
+              <select
+                value={activeChurchId ?? ''}
+                onChange={(event) => {
+                  if (event.target.value === '__add__') {
+                    setAddingMinistry(true);
+                    return;
+                  }
+                  selectMinistry(event.target.value);
+                }}
+              >
+                {ministries.map((ministry) => (
+                  <option value={ministry.id} key={ministry.id}>{ministry.name}</option>
+                ))}
+                <option value="__add__">+ Adicionar / Entrar em outro Ministério</option>
+              </select>
+              <ChevronDown size={14} />
+            </label>
+          </div>
+        </header>
+
+        {error && (
+          <div className="auth-error-banner" role="alert">
+            <span>{error}</span>
+            <button className="text-button" onClick={clearError}>Fechar</button>
+          </div>
+        )}
+
+        <div className="ministry-main-content">
+          {activePage === 'home' ? (
+            <MinistryHomePage
+              churchId={selectedMinistry.id}
+              churchName={selectedMinistry.name}
+              inviteCode={selectedMinistry.inviteCode}
+              role={selectedMinistry.role ?? profile.churchRole}
+              user={user!}
+              ministries={ministries}
+              onSelectMinistry={selectMinistry}
+              quickAction={quickAction}
+              quickActionRequest={quickActionRequest}
+              onQuickActionHandled={() => setQuickAction(null)}
+            />
+          ) : (
+            <section className="ministry-module-placeholder">
+              <span className="ministry-module-icon"><selectedPage.icon size={24} /></span>
+              <span className="eyebrow">ÁREA DO MINISTÉRIO</span>
+              <h1>{selectedPage.label}</h1>
+              <p>{selectedPage.description}. Esta seção será habilitada na próxima etapa do SelahSet.</p>
+              <button className="primary-button" onClick={() => selectPage('home')}>
+                Voltar ao Início
+              </button>
+            </section>
+          )}
+        </div>
+      </main>
+
+      {mobileDrawerOpen && (
+        <div className="ministry-mobile-drawer-backdrop" onMouseDown={(event) => {
+          if (event.target === event.currentTarget) setMobileDrawerOpen(false);
+        }}>
+          <aside className="ministry-mobile-drawer" aria-label="Menu e atalhos">
+            <div className="ministry-mobile-user">
+              <span className="ministry-user-avatar ministry-user-initials">
+                {initials(user?.displayName ?? user?.email ?? 'Membro')}
+              </span>
+              <span><strong>{user?.displayName || 'Membro'}</strong><small>{user?.email}</small></span>
+            </div>
+            {onOpenLibrary && (
+              <button onClick={() => { onOpenLibrary(); setMobileDrawerOpen(false); }}>
+                <Music2 size={17} /> Voltar ao Hinário Público
+              </button>
+            )}
+            {shortcuts.map((shortcut) => (
+              <button key={shortcut.id} onClick={() => openShortcut(shortcut.id)}>
+                {shortcut.id === 'metronome' ? <AudioLines size={17} /> : <CalendarDays size={17} />}
+                {shortcut.label}
+              </button>
+            ))}
+            <button onClick={() => void signOutUser()}><LogOut size={17} /> Sair</button>
+          </aside>
         </div>
       )}
 
-      <section className="ministry-content">
-        {mode === 'setup' ? (
-          <div className="ministry-card">
-            <span className="eyebrow">SELAHSET · MINISTÉRIOS</span>
-            {step === 'options' ? (
-              <>
-                <h1>Vamos organizar seu ministério?</h1>
-                <p>Crie um espaço para sua equipe ou entre em um ministério com um código de convite.</p>
-                <div className="ministry-options">
-                  <button className="ministry-option" onClick={() => setStep('create')}>
-                    <span className="ministry-option-icon"><Building2 size={20} /></span>
-                    <span><strong>Criar Novo Ministério/Igreja</strong><small>Comece um espaço para sua equipe</small></span>
-                    <ArrowRight size={17} />
-                  </button>
-                  <button className="ministry-option" onClick={() => setStep('join')}>
-                    <span className="ministry-option-icon"><Users size={20} /></span>
-                    <span><strong>Entrar com Código de Convite</strong><small>Conecte-se a um ministério existente</small></span>
-                    <ArrowRight size={17} />
-                  </button>
-                </div>
-              </>
-            ) : (
-              <>
-                <button className="back-button" onClick={() => { setStep('options'); clearError(); }}>
-                  <ArrowLeft size={16} /> Voltar
-                </button>
-                <h1>{step === 'create' ? 'Criar ministério' : 'Entrar com convite'}</h1>
-                <p>
-                  {step === 'create'
-                    ? 'Defina o nome do ministério ou igreja para criar seu espaço.'
-                    : 'Digite o código recebido de alguém do ministério.'}
-                </p>
-                {step === 'create' ? (
-                  <form className="auth-form ministry-form" onSubmit={handleCreate}>
-                    <label>
-                      Nome do ministério ou igreja
-                      <input
-                        autoFocus
-                        required
-                        maxLength={100}
-                        value={churchName}
-                        onChange={(event) => setChurchName(event.target.value)}
-                        placeholder="Ex.: Ministério de Louvor"
-                      />
-                    </label>
-                    <button className="primary-button auth-submit" disabled={isSubmitting}>
-                      {isSubmitting ? 'Criando...' : 'Criar ministério'}
-                    </button>
-                  </form>
-                ) : (
-                  <form className="auth-form ministry-form" onSubmit={handleJoin}>
-                    <label>
-                      Código de convite
-                      <input
-                        autoFocus
-                        required
-                        maxLength={16}
-                        value={code}
-                        onChange={(event) => setCode(event.target.value)}
-                        placeholder="Ex.: AB12CD34"
-                      />
-                    </label>
-                    <button className="primary-button auth-submit" disabled={isSubmitting}>
-                      {isSubmitting ? 'Entrando...' : 'Entrar no ministério'}
-                    </button>
-                  </form>
-                )}
-              </>
-            )}
-          </div>
-        ) : (
-          <div className="ministry-card">
-            <span className="eyebrow">ÁREA DO MINISTÉRIO</span>
-            <h1>{profile.churchName ?? 'Seu ministério'}</h1>
-            <p>Seu acesso ao espaço do ministério está ativo.</p>
-            <div className="ministry-summary">
-              <span><Building2 size={18} /> Ministério vinculado</span>
-              <strong>{profile.churchName ?? `ID ${profile.churchId}`}</strong>
-            </div>
-            {profile.churchRole === 'owner' && profile.inviteCode && (
-              <div className="invite-code-card">
-                <span>Compartilhe este código para convidar sua equipe</span>
-                <strong>{profile.inviteCode}</strong>
-              </div>
-            )}
-            {onOpenLibrary && (
-              <button className="primary-button onboarding-cta" onClick={onOpenLibrary}>
-                Abrir hinário <ArrowRight size={17} />
-              </button>
-            )}
-          </div>
-        )}
-      </section>
-    </main>
+      <nav className="ministry-mobile-nav" aria-label="Navegação principal">
+        {navigation.map(({ id, label, icon: Icon }) => (
+          <button
+            key={id}
+            className={activePage === id ? 'active' : ''}
+            onClick={() => selectPage(id)}
+            aria-current={activePage === id ? 'page' : undefined}
+          >
+            <Icon size={18} />
+            <span>{label}</span>
+          </button>
+        ))}
+      </nav>
+
+      {metronomeOpen && (
+        <div
+          className="modal-backdrop ministry-modal-backdrop"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) {
+              stopMetronome();
+              setMetronomeOpen(false);
+            }
+          }}
+        >
+          <section className="dialog-card metronome-dialog" role="dialog" aria-modal="true" aria-labelledby="metronome-title">
+            <button
+              className="icon-button dialog-close"
+              onClick={() => {
+                stopMetronome();
+                setMetronomeOpen(false);
+              }}
+              aria-label="Fechar metrônomo"
+            >
+              <X size={18} />
+            </button>
+            <span className="eyebrow">ATALHO RÁPIDO</span>
+            <h2 id="metronome-title">Metrônomo</h2>
+            <span className="metronome-bpm">{bpm}<small> BPM</small></span>
+            <label className="metronome-slider">
+              <span className="sr-only">Andamento em batidas por minuto</span>
+              <input
+                type="range"
+                min={30}
+                max={240}
+                value={bpm}
+                onChange={(event) => {
+                  const nextBpm = Number(event.target.value);
+                  setBpm(nextBpm);
+                  if (isPlaying) {
+                    startMetronomeTimer(nextBpm);
+                  }
+                }}
+              />
+              <span><span>30</span><span>240</span></span>
+            </label>
+            <button className="primary-button metronome-toggle" onClick={() => void toggleMetronome()}>
+              {isPlaying ? 'Parar' : 'Iniciar'}
+            </button>
+            {setupError && <p className="form-message" role="alert">{setupError}</p>}
+          </section>
+        </div>
+      )}
+    </div>
   );
 }

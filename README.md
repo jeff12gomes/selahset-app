@@ -26,7 +26,9 @@ VITE_FIREBASE_APP_ID=
 
 O Firestore usa o banco nomeado `selahset-database` com persistência offline e gerenciamento de múltiplas abas. No GitHub Actions, configure os mesmos nomes como secrets do repositório para o workflow de deploy.
 
-Após o primeiro login, o SelahSet cria `users/{uid}`. O onboarding cria ministérios em `churches/{id}` e códigos em `churchInvites/{code}`; cada código aponta para o ministério correspondente. O perfil do usuário guarda `churchId`, `churchName`, `churchRole` e, para quem criou o ministério, `inviteCode`. Configure as regras do Firestore para validar a propriedade/membership em `users` e `churches`, e permitir a leitura de convites por usuários autenticados; não libere acesso irrestrito às coleções.
+Após o primeiro login, o SelahSet cria `users/{uid}`. O perfil guarda `churchId` (ministério ativo/principal) e `churchIds` (vínculos), além de `churchName`, `churchRole` e `inviteCode` para compatibilidade. Os ministérios ficam em `churches/{churchId}` e os convites em `churchInvites/{code}`; cada convite aponta para o ministério correspondente.
+
+O painel inicial lê `churches/{churchId}/members`, `schedules`, `repertoire` e `announcements`. Membros podem ter `name`, `email`, `birthDate` (`YYYY-MM-DD`) e `unavailability` (datas ou objetos com `startDate`/`endDate`). Escalas devem conter `memberId`, data (`date`, `startAt`, `startsAt` ou `datetime`), `role`/`function` e podem guardar respostas em `responses.{uid}`. Avisos usam `title`, `message`, `pinned`, `createdAt` e `createdBy`. Configure regras de Firestore que validem o vínculo do usuário e o papel de liderança nas escritas; não libere acesso irrestrito às coleções.
 
 ## Build e GitHub Pages
 

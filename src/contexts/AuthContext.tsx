@@ -22,8 +22,16 @@ import { db } from '../lib/firebase';
 
 export interface UserProfile {
   churchId: string | null;
+  churchIds: string[];
   churchName: string | null;
-  churchRole: 'owner' | 'member' | null;
+  churchRole: 'owner' | 'member' | 'lider' | 'admin' | null;
+  inviteCode: string | null;
+}
+
+export interface MinistryMembership {
+  id: string;
+  name: string;
+  role: 'owner' | 'member' | 'lider' | 'admin' | null;
   inviteCode: string | null;
 }
 
@@ -32,12 +40,15 @@ type AuthStatus = 'loading' | 'unauthenticated' | 'ready' | 'error';
 interface AuthContextValue {
   user: User | null;
   profile: UserProfile | null;
+  ministries: MinistryMembership[];
+  activeChurchId: string | null;
   status: AuthStatus;
   error: string | null;
   retryProfile: () => Promise<void>;
   clearError: () => void;
   createChurch: (name: string) => Promise<boolean>;
   joinChurch: (code: string) => Promise<boolean>;
+  selectMinistry: (churchId: string) => void;
   signOutUser: () => Promise<void>;
 }
 
@@ -73,11 +84,21 @@ function inviteCode() {
 }
 
 function readProfile(data: Record<string, unknown>): UserProfile {
+  const churchId = typeof data.churchId === 'string' ? data.churchId : null;
+  const churchIds = Array.isArray(data.churchIds)
+    ? data.churchIds.filter((id): id is string => typeof id === 'string')
+    : [];
+  if (churchId && !churchIds.includes(churchId)) churchIds.unshift(churchId);
+
   return {
-    churchId: typeof data.churchId === 'string' ? data.churchId : null,
+    churchId,
+    churchIds,
     churchName: typeof data.churchName === 'string' ? data.churchName : null,
     churchRole:
-      data.churchRole === 'owner' || data.churchRole === 'member'
+      data.churchRole === 'owner' ||
+      data.churchRole === 'member' ||
+      data.churchRole === 'lider' ||
+      data.churchRole === 'admin'
         ? data.churchRole
         : null,
     inviteCode: typeof data.inviteCode === 'string' ? data.inviteCode : null,
@@ -87,6 +108,8 @@ function readProfile(data: Record<string, unknown>): UserProfile {
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
+  const [ministries, setMinistries] = useState<MinistryMembership[]>([]);
+  const [activeChurchId, setActiveChurchId] = useState<string | null>(null);
   const [status, setStatus] = useState<AuthStatus>('loading');
   const [error, setError] = useState<string | null>(null);
   const requestId = useRef(0);
@@ -106,6 +129,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       } else {
         nextProfile = {
           churchId: null,
+          churchIds: [],
           churchName: null,
           churchRole: null,
           inviteCode: null,
@@ -118,13 +142,64 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         });
       }
 
+      const nextMinistries = await Promise.all(
+        nextProfile.churchIds.map(async (churchId): Promise<MinistryMembership> => {
+          const [churchSnapshot, memberSnapshot] = await Promise.all([
+            getDoc(doc(db, 'churches', churchId)),
+            getDoc(doc(db, 'churches', churchId, 'members', currentUser.uid)),
+          ]);
+          const churchData = churchSnapshot.exists() ? churchSnapshot.data() : {};
+          const memberData = memberSnapshot.exists() ? memberSnapshot.data() : {};
+          const candidateRole = memberData.role ?? churchData.role;
+          const role =
+            candidateRole === 'owner' ||
+            candidateRole === 'member' ||
+            candidateRole === 'lider' ||
+            candidateRole === 'admin'
+              ? candidateRole
+              : churchData.ownerId === currentUser.uid
+                ? 'owner'
+                : churchId === nextProfile.churchId
+                  ? nextProfile.churchRole
+                  : null;
+
+          return {
+            id: churchId,
+            name:
+              typeof churchData.name === 'string'
+                ? churchData.name
+                : churchId === nextProfile.churchId
+                  ? nextProfile.churchName ?? 'Ministério'
+                  : 'Ministério',
+            role,
+            inviteCode:
+              typeof churchData.inviteCode === 'string'
+                ? churchData.inviteCode
+                : churchId === nextProfile.churchId
+                  ? nextProfile.inviteCode
+                  : null,
+          };
+        }),
+      );
+
       if (request === requestId.current) {
         setProfile(nextProfile);
+        setMinistries(nextMinistries);
+        const storedChurchId = localStorage.getItem(
+          `selahset-active-church:${currentUser.uid}`,
+        );
+        setActiveChurchId(
+          nextMinistries.some((ministry) => ministry.id === storedChurchId)
+            ? storedChurchId
+            : nextProfile.churchId ?? nextMinistries[0]?.id ?? null,
+        );
         setStatus('ready');
       }
     } catch (loadError) {
       if (request === requestId.current) {
         setProfile(null);
+        setMinistries([]);
+        setActiveChurchId(null);
         setStatus('error');
         setError(firestoreErrorMessage(loadError));
       }
@@ -141,6 +216,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       requestId.current += 1;
       setUser(nextUser);
       setProfile(null);
+      setMinistries([]);
+      setActiveChurchId(null);
       setError(null);
 
       if (nextUser) {
@@ -171,6 +248,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       try {
         const nextProfile = await operation(user);
         setProfile(nextProfile);
+        if (nextProfile.churchId) {
+          setMinistries((current) => {
+            const existing = current.find(
+              (ministry) => ministry.id === nextProfile.churchId,
+            );
+            const ministry: MinistryMembership = {
+              id: nextProfile.churchId!,
+              name: nextProfile.churchName ?? 'Ministério',
+              role: nextProfile.churchRole,
+              inviteCode: nextProfile.inviteCode,
+            };
+            return existing
+              ? current.map((item) => (item.id === ministry.id ? ministry : item))
+              : [...current, ministry];
+          });
+          localStorage.setItem(
+            `selahset-active-church:${user.uid}`,
+            nextProfile.churchId,
+          );
+          setActiveChurchId(nextProfile.churchId);
+        }
         setStatus('ready');
         return true;
       } catch (operationError) {
@@ -202,8 +300,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             name: churchName,
             ownerId: currentUser.uid,
             memberIds: [currentUser.uid],
+            inviteCode: code,
             createdAt: serverTimestamp(),
           });
+          transaction.set(
+            doc(db, 'churches', churchRef.id, 'members', currentUser.uid),
+            {
+              uid: currentUser.uid,
+              name: currentUser.displayName ?? '',
+              email: currentUser.email ?? '',
+              role: 'owner',
+              createdAt: serverTimestamp(),
+            },
+          );
           transaction.set(inviteRef, {
             churchId: churchRef.id,
             createdAt: serverTimestamp(),
@@ -212,6 +321,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             profileRef,
             {
               churchId: churchRef.id,
+              churchIds: arrayUnion(churchRef.id),
               churchName,
               churchRole: 'owner',
               inviteCode: code,
@@ -223,12 +333,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
         return {
           churchId: churchRef.id,
+          churchIds: [...new Set([...(profile?.churchIds ?? []), churchRef.id])],
           churchName,
           churchRole: 'owner',
           inviteCode: code,
         };
       }),
-    [updateProfile],
+    [profile?.churchIds, updateProfile],
   );
 
   const joinChurch = useCallback(
@@ -253,7 +364,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           }
 
           const churchRef = doc(db, 'churches', churchId);
+          const memberRef = doc(db, 'churches', churchId, 'members', currentUser.uid);
           const churchSnapshot = await transaction.get(churchRef);
+          const memberSnapshot = await transaction.get(memberRef);
           if (!churchSnapshot.exists()) {
             throw new Error('O ministério deste convite não foi encontrado.');
           }
@@ -267,9 +380,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             memberIds: arrayUnion(currentUser.uid),
           });
           transaction.set(
+            memberRef,
+            {
+              uid: currentUser.uid,
+              name: currentUser.displayName ?? '',
+              email: currentUser.email ?? '',
+              role: memberSnapshot.exists()
+                ? memberSnapshot.data().role ?? 'member'
+                : 'member',
+              createdAt: memberSnapshot.exists()
+                ? memberSnapshot.data().createdAt ?? serverTimestamp()
+                : serverTimestamp(),
+            },
+            { merge: true },
+          );
+          transaction.set(
             profileRef,
             {
               churchId,
+              churchIds: arrayUnion(churchId),
               churchName,
               churchRole: 'member',
               inviteCode: null,
@@ -279,6 +408,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           );
           nextProfile = {
             churchId,
+            churchIds: [...new Set([...(profile?.churchIds ?? []), churchId])],
             churchName,
             churchRole: 'member',
             inviteCode: null,
@@ -288,7 +418,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (!nextProfile) throw new Error('Não foi possível concluir a entrada no ministério.');
         return nextProfile;
       }),
-    [updateProfile],
+    [profile?.churchIds, updateProfile],
   );
 
   const signOutUser = useCallback(async () => {
@@ -304,17 +434,29 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  const selectMinistry = useCallback(
+    (churchId: string) => {
+      if (!user || !ministries.some((ministry) => ministry.id === churchId)) return;
+      localStorage.setItem(`selahset-active-church:${user.uid}`, churchId);
+      setActiveChurchId(churchId);
+    },
+    [ministries, user],
+  );
+
   return (
     <AuthContext.Provider
       value={{
         user,
         profile,
+        ministries,
+        activeChurchId,
         status,
         error,
         retryProfile,
         clearError: () => setError(null),
         createChurch,
         joinChurch,
+        selectMinistry,
         signOutUser,
       }}
     >
