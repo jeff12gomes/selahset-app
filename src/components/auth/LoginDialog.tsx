@@ -3,6 +3,8 @@ import {
   createUserWithEmailAndPassword,
   sendPasswordResetEmail,
   signInWithEmailAndPassword,
+  signInWithPopup,
+  GoogleAuthProvider,
 } from 'firebase/auth';
 import { X } from 'lucide-react';
 import { auth, isFirebaseConfigured } from '../../lib/firebaseAuth';
@@ -65,6 +67,28 @@ export function LoginDialog({ onClose }: LoginDialogProps) {
     }
   }
 
+  async function handleGoogleSignIn() {
+    if (!isFirebaseConfigured) {
+      setMessage('Configure as variáveis VITE_FIREBASE_* para ativar o acesso.');
+      return;
+    }
+
+    setMessage('');
+    setIsSubmitting(true);
+    try {
+      await signInWithPopup(auth, new GoogleAuthProvider());
+      onClose();
+    } catch (error) {
+      setMessage(
+        error instanceof Error
+          ? error.message
+          : 'Não foi possível entrar com Google. Tente novamente.',
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
   return (
     <div className="modal-backdrop" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
       <section className="dialog-card auth-dialog" role="dialog" aria-modal="true" aria-labelledby="login-title">
@@ -106,6 +130,14 @@ export function LoginDialog({ onClose }: LoginDialogProps) {
             {isSubmitting ? 'Aguarde...' : isRegistering ? 'Criar conta' : 'Entrar'}
           </button>
         </form>
+        <button
+          className="google-sign-in"
+          onClick={() => void handleGoogleSignIn()}
+          disabled={isSubmitting}
+        >
+          <span className="google-mark" aria-hidden="true">G</span>
+          Continuar com Google
+        </button>
         {!isRegistering && (
           <button className="text-button reset-password" onClick={handlePasswordReset}>
             Esqueci minha senha

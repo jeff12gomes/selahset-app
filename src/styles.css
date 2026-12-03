@@ -225,6 +225,34 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 .reset-password { display: block; margin: 15px auto 0; }
 .auth-switch { margin: 23px 0 0; padding-top: 18px; border-top: 1px solid var(--line); color: var(--muted); text-align: center; font-size: 10px; }
 .auth-switch .text-button { margin-left: 3px; }
+.google-sign-in { width: 100%; min-height: 42px; display: inline-flex; align-items: center; justify-content: center; gap: 9px; margin-top: 12px; border: 1px solid var(--line); border-radius: 7px; background: var(--surface); color: var(--ink); font-size: 11px; font-weight: 600; cursor: pointer; }
+.google-sign-in:disabled { opacity: .65; cursor: wait; }
+.google-mark { font-size: 16px; font-weight: 750; color: #4285f4; }
+.auth-error-banner { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 24px; border-bottom: 1px solid color-mix(in srgb, #bd6a4e 30%, var(--line)); background: color-mix(in srgb, #bd6a4e 9%, var(--surface)); color: #bd6a4e; font-size: 11px; }
+.ministry-page { min-height: 100vh; background: var(--page); }
+.ministry-header { height: 75px; display: flex; align-items: center; justify-content: space-between; padding: 0 clamp(20px, 5vw, 72px); border-bottom: 1px solid var(--line); background: var(--surface); }
+.ministry-header-actions { display: flex; align-items: center; gap: 22px; }
+.ministry-content { min-height: calc(100vh - 75px); display: grid; place-items: center; padding: 28px 20px; }
+.ministry-card { width: min(100%, 520px); padding: 38px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); box-shadow: var(--shadow); }
+.ministry-card > .eyebrow { color: var(--accent); }
+.ministry-card h1 { margin: 13px 0 8px; font-family: Georgia, serif; font-size: clamp(25px, 5vw, 32px); font-weight: 500; letter-spacing: -.6px; }
+.ministry-card > p { margin: 0; color: var(--muted-strong); font-size: 12px; line-height: 1.65; }
+.ministry-options { display: grid; gap: 11px; margin-top: 27px; }
+.ministry-option { width: 100%; display: flex; align-items: center; gap: 12px; padding: 15px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); color: var(--ink); text-align: left; cursor: pointer; }
+.ministry-option:hover { border-color: var(--accent); background: var(--surface-soft); }
+.ministry-option > span:nth-child(2) { flex: 1; display: grid; gap: 4px; }
+.ministry-option strong { font-size: 11px; }
+.ministry-option small { color: var(--muted); font-size: 10px; }
+.ministry-option > svg { color: var(--muted); }
+.ministry-option-icon { width: 37px; height: 37px; display: grid; place-items: center; border-radius: 8px; background: var(--accent-wash); color: var(--accent); }
+.ministry-card > .back-button { margin-bottom: 8px; }
+.ministry-form { margin-top: 22px; }
+.ministry-summary { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 26px 0 12px; padding: 15px; border-radius: 9px; background: var(--surface-soft); color: var(--muted-strong); font-size: 11px; }
+.ministry-summary span { display: inline-flex; align-items: center; gap: 8px; }
+.ministry-summary svg { color: var(--accent); }
+.ministry-summary strong { overflow-wrap: anywhere; text-align: right; }
+.invite-code-card { display: grid; gap: 8px; margin-bottom: 22px; padding: 15px; border: 1px dashed var(--accent); border-radius: 9px; color: var(--muted-strong); font-size: 10px; }
+.invite-code-card strong { color: var(--accent-strong); font-size: 19px; letter-spacing: 2px; }
 
 .hymn-backdrop { z-index: 8; }
 .hymn-dialog { width: min(100%, 760px); max-height: min(850px, calc(100vh - 48px)); display: flex; flex-direction: column; overflow: hidden; }
@@ -266,6 +294,13 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
   .theme-picker { gap: 4px; }
   .theme-picker select { max-width: 68px; font-size: 10px; }
   .account-button > span:last-child { display: none; }
+  .ministry-header { height: 61px; padding: 0 16px; }
+  .ministry-header-actions { gap: 12px; }
+  .ministry-header-actions .text-button { font-size: 10px; }
+  .ministry-card { padding: 30px 22px; }
+  .ministry-summary { align-items: flex-start; flex-direction: column; }
+  .ministry-summary strong { text-align: left; }
+  .auth-error-banner { align-items: flex-start; flex-direction: column; gap: 7px; padding: 12px 16px; }
   .content-wrap { padding: 21px 20px 20px; }
   .welcome-strip { min-height: 158px; padding: 24px 21px; }
   .welcome-copy { max-width: 82%; }

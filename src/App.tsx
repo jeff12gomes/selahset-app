@@ -22,6 +22,8 @@ import {
 import hymnbookData from '../data/hinario.json';
 import { SelahSetLogo } from './components/brand/SelahSetLogo';
 import { SplashScreen } from './components/brand/SplashScreen';
+import { MinistryWorkspace } from './components/ministry/MinistryWorkspace';
+import { useAuth } from './contexts/AuthContext';
 import { Hymn, Hymnbook } from './types/hymn';
 
 const LoginDialog = lazy(() =>
@@ -50,9 +52,12 @@ function normalizeText(value: string) {
 }
 
 export default function App() {
+  const authState = useAuth();
+  const activeProfile = authState.profile;
   const [splashVisible, setSplashVisible] = useState(true);
   const [onboardingVisible, setOnboardingVisible] = useState(false);
   const [loginVisible, setLoginVisible] = useState(false);
+  const [ministryVisible, setMinistryVisible] = useState(false);
   const [theme, setTheme] = useState<Theme>(readStoredTheme);
   const [query, setQuery] = useState('');
   const [section, setSection] = useState<SectionFilter>('todos');
@@ -76,6 +81,14 @@ export default function App() {
     }, 700);
     return () => window.clearTimeout(timer);
   }, []);
+
+  useEffect(() => {
+    if (authState.status === 'ready' && authState.user) {
+      setMinistryVisible(Boolean(authState.profile?.churchId));
+    } else if (!authState.user) {
+      setMinistryVisible(false);
+    }
+  }, [authState.profile?.churchId, authState.status, authState.user]);
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -142,6 +155,21 @@ export default function App() {
 
   if (splashVisible) return <SplashScreen />;
 
+  if (
+    authState.status === 'ready' &&
+    authState.user &&
+    activeProfile &&
+    (!activeProfile.churchId || ministryVisible)
+  ) {
+    return (
+      <MinistryWorkspace
+        mode={activeProfile.churchId ? 'ministry' : 'setup'}
+        profile={activeProfile}
+        onOpenLibrary={activeProfile.churchId ? () => setMinistryVisible(false) : undefined}
+      />
+    );
+  }
+
   return (
     <div className="app-shell">
       <aside className="sidebar">
@@ -179,11 +207,43 @@ export default function App() {
               </select>
               <ChevronDown size={13} />
             </label>
-            <button className="account-button" onClick={() => setLoginVisible(true)}>
-              <span className="account-avatar"><LogIn size={15} /></span><span>Entrar</span>
+            <button
+              className="account-button"
+              onClick={() => {
+                if (authState.user && authState.status === 'error') {
+                  void authState.retryProfile();
+                } else if (authState.profile?.churchId) {
+                  setMinistryVisible(true);
+                } else {
+                  setLoginVisible(true);
+                }
+              }}
+            >
+              <span className="account-avatar"><LogIn size={15} /></span>
+              <span>
+                {authState.status === 'error'
+                  ? 'Tentar novamente'
+                  : authState.profile?.churchId
+                    ? 'Área do Ministério'
+                    : 'Entrar'}
+              </span>
             </button>
           </div>
         </header>
+        {authState.error && (
+          <div className="auth-error-banner" role="alert">
+            <span>{authState.error}</span>
+            {authState.status === 'error' ? (
+              <button className="text-button" onClick={() => void authState.retryProfile()}>
+                Tentar novamente
+              </button>
+            ) : (
+              <button className="text-button" onClick={authState.clearError}>
+                Fechar
+              </button>
+            )}
+          </div>
+        )}
 
         <div className="content-wrap">
           <section className="welcome-strip">

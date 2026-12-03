@@ -26,6 +26,8 @@ VITE_FIREBASE_APP_ID=
 
 O Firestore usa o banco nomeado `selahset-database` com persistência offline e gerenciamento de múltiplas abas. No GitHub Actions, configure os mesmos nomes como secrets do repositório para o workflow de deploy.
 
+Após o primeiro login, o SelahSet cria `users/{uid}`. O onboarding cria ministérios em `churches/{id}` e códigos em `churchInvites/{code}`; cada código aponta para o ministério correspondente. O perfil do usuário guarda `churchId`, `churchName`, `churchRole` e, para quem criou o ministério, `inviteCode`. Configure as regras do Firestore para validar a propriedade/membership em `users` e `churches`, e permitir a leitura de convites por usuários autenticados; não libere acesso irrestrito às coleções.
+
 ## Build e GitHub Pages
 
 ```sh
