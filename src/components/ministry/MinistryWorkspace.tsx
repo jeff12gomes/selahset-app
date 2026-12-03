@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { collection, limit, onSnapshot, orderBy, query } from 'firebase/firestore';
 import {
   AudioLines,
   CalendarDays,
@@ -13,8 +14,10 @@ import {
   X,
 } from 'lucide-react';
 import { SelahSetLogo } from '../brand/SelahSetLogo';
+import { db } from '../../lib/firebase';
 import { useAuth, type UserProfile } from '../../contexts/AuthContext';
 import { MinistryHomePage } from '../../pages/ministry/MinistryHomePage';
+import { MessagesPage } from '../../pages/ministry/MessagesPage';
 import { RepertoirePage } from '../../pages/ministry/RepertoirePage';
 import { ScheduleOverviewPage } from '../../pages/ministry/ScheduleOverviewPage';
 import { SchedulesPage } from '../../pages/ministry/SchedulesPage';
@@ -67,6 +70,24 @@ function readTheme(): Theme {
   return savedTheme === 'dark' || savedTheme === 'contrast' ? savedTheme : 'light';
 }
 
+function messageReadKey(uid: string, churchId: string) {
+  return `selahset-messages-last-read:${uid}:${churchId}`;
+}
+
+function messageTimestamp(value: unknown) {
+  if (value instanceof Date) return value.getTime();
+  if (
+    typeof value === 'object' &&
+    value !== null &&
+    'toDate' in value &&
+    typeof value.toDate === 'function'
+  ) {
+    const date = value.toDate();
+    return date instanceof Date ? date.getTime() : 0;
+  }
+  return 0;
+}
+
 interface MinistryWorkspaceProps {
   mode?: 'setup' | 'ministry';
   profile: UserProfile;
@@ -100,6 +121,9 @@ export function MinistryWorkspace({ mode = 'ministry', profile, onOpenLibrary }:
   const [inviteCode, setInviteCode] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [setupError, setSetupError] = useState('');
+  const [hasUnreadMessages, setHasUnreadMessages] = useState(false);
+  const [messageUnreadError, setMessageUnreadError] = useState('');
+  const [planToOpen, setPlanToOpen] = useState<string | null>(null);
   const audioContext = useRef<AudioContext | null>(null);
   const timer = useRef<number | null>(null);
   const selectedMinistry =
@@ -109,6 +133,57 @@ export function MinistryWorkspace({ mode = 'ministry', profile, onOpenLibrary }:
     document.documentElement.dataset.theme = theme;
     localStorage.setItem('selahset-theme', theme);
   }, [theme]);
+
+  useEffect(() => {
+    if (!selectedMinistry || !user) return;
+    const key = messageReadKey(user.uid, selectedMinistry.id);
+    setHasUnreadMessages(false);
+    setMessageUnreadError('');
+    if (localStorage.getItem(key) === null) {
+      localStorage.setItem(key, String(Date.now()));
+    }
+
+    return onSnapshot(
+      query(
+        collection(db, 'churches', selectedMinistry.id, 'messages'),
+        orderBy('createdAt', 'desc'),
+        limit(1),
+      ),
+      (snapshot) => {
+        setMessageUnreadError('');
+        const latestAt = messageTimestamp(snapshot.docs[0]?.data().createdAt);
+        if (!latestAt) return;
+        const lastReadAt = Number(localStorage.getItem(key) ?? 0);
+        if (activePage === 'messages') {
+          if (latestAt > lastReadAt) localStorage.setItem(key, String(latestAt));
+          setHasUnreadMessages(false);
+        } else {
+          setHasUnreadMessages(latestAt > lastReadAt);
+        }
+      },
+      (snapshotError) => {
+        const code =
+          typeof snapshotError === 'object' &&
+          snapshotError !== null &&
+          'code' in snapshotError
+            ? String(snapshotError.code)
+            : '';
+        setMessageUnreadError(
+          code.includes('permission-denied')
+            ? 'Não foi possível consultar mensagens não lidas. Confira as regras do Firestore.'
+            : 'Não foi possível acompanhar mensagens não lidas em tempo real.',
+        );
+        setHasUnreadMessages(false);
+      },
+    );
+  }, [activePage, selectedMinistry?.id, user?.uid]);
+
+  const openLinkedSchedule = useCallback((planId: string) => {
+    setPlanToOpen(planId);
+    setActivePage('schedules');
+    setMobileDrawerOpen(false);
+  }, []);
+  const clearLinkedSchedule = useCallback(() => setPlanToOpen(null), []);
 
   function stopMetronome() {
     if (timer.current !== null) {
@@ -325,6 +400,9 @@ export function MinistryWorkspace({ mode = 'ministry', profile, onOpenLibrary }:
             >
               <Icon size={18} />
               <span>{label}</span>
+              {id === 'messages' && hasUnreadMessages && (
+                <span className="messages-unread-dot" aria-label="Mensagens não lidas" />
+              )}
             </button>
           ))}
         </nav>
@@ -396,6 +474,12 @@ export function MinistryWorkspace({ mode = 'ministry', profile, onOpenLibrary }:
             <button className="text-button" onClick={clearError}>Fechar</button>
           </div>
         )}
+        {messageUnreadError && activePage !== 'messages' && (
+          <div className="auth-error-banner" role="alert">
+            <span>{messageUnreadError}</span>
+            <button className="text-button" onClick={() => setMessageUnreadError('')}>Fechar</button>
+          </div>
+        )}
 
         <div className="ministry-main-content">
           {activePage === 'home' ? (
@@ -419,6 +503,8 @@ export function MinistryWorkspace({ mode = 'ministry', profile, onOpenLibrary }:
               role={selectedMinistry.role ?? profile.churchRole}
               user={user!}
               onOpenOverview={() => setActivePage('overview')}
+              initialPlanId={planToOpen}
+              onInitialPlanOpened={clearLinkedSchedule}
             />
           ) : activePage === 'availability' ? (
             <UnavailabilityPage
@@ -436,6 +522,14 @@ export function MinistryWorkspace({ mode = 'ministry', profile, onOpenLibrary }:
               churchId={selectedMinistry.id}
               role={selectedMinistry.role ?? profile.churchRole}
               user={user!}
+            />
+          ) : activePage === 'messages' ? (
+            <MessagesPage
+              churchId={selectedMinistry.id}
+              churchName={selectedMinistry.name}
+              role={selectedMinistry.role ?? profile.churchRole}
+              user={user!}
+              onOpenSchedule={openLinkedSchedule}
             />
           ) : (
             <section className="ministry-module-placeholder">
@@ -488,6 +582,9 @@ export function MinistryWorkspace({ mode = 'ministry', profile, onOpenLibrary }:
           >
             <Icon size={18} />
             <span>{label}</span>
+            {id === 'messages' && hasUnreadMessages && (
+              <span className="messages-unread-dot" aria-label="Mensagens não lidas" />
+            )}
           </button>
         ))}
       </nav>

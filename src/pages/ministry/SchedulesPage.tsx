@@ -70,6 +70,8 @@ interface SchedulesPageProps {
   role: MinistryMembership['role'];
   user: User;
   onOpenOverview: () => void;
+  initialPlanId?: string | null;
+  onInitialPlanOpened?: () => void;
 }
 
 function dayKey(date: Date) {
@@ -151,7 +153,14 @@ function isLeader(role: MinistryMembership['role']) {
   return role === 'owner' || role === 'lider' || role === 'admin';
 }
 
-export function SchedulesPage({ churchId, role, user, onOpenOverview }: SchedulesPageProps) {
+export function SchedulesPage({
+  churchId,
+  role,
+  user,
+  onOpenOverview,
+  initialPlanId,
+  onInitialPlanOpened,
+}: SchedulesPageProps) {
   const [plans, setPlans] = useState<ServicePlan[]>([]);
   const [assignments, setAssignments] = useState<Assignment[]>([]);
   const [members, setMembers] = useState<TeamMember[]>([]);
@@ -294,6 +303,15 @@ export function SchedulesPage({ churchId, role, user, onOpenOverview }: Schedule
       cancelled = true;
     };
   }, [churchId, refreshToken]);
+
+  useEffect(() => {
+    if (!initialPlanId) return;
+    const plan = plans.find((item) => item.id === initialPlanId);
+    if (!plan) return;
+    setActiveTab((planDateTime(plan)?.getTime() ?? 0) >= Date.now() ? 'upcoming' : 'past');
+    setSelectedPlanId(plan.id);
+    onInitialPlanOpened?.();
+  }, [initialPlanId, onInitialPlanOpened, plans]);
 
   const visiblePlans = useMemo(
     () => {
