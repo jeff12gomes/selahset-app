@@ -5,9 +5,9 @@ import {
   doc,
   getDocs,
   serverTimestamp,
-  setDoc,
+  writeBatch,
 } from 'firebase/firestore';
-import { AlertTriangle, ChevronLeft, ChevronRight, X } from 'lucide-react';
+import { AlertTriangle, ChevronLeft, ChevronRight, Trash2 } from 'lucide-react';
 import type { User } from 'firebase/auth';
 import type { MinistryMembership } from '../../contexts/AuthContext';
 import { db } from '../../lib/firebase';
@@ -52,7 +52,7 @@ function errorText(error: unknown) {
   ) {
     return 'O acesso às indisponibilidades foi negado. Confira as regras do Firestore.';
   }
-  return error instanceof Error ? error.message : 'Não foi possível salvar a indisponibilidade.';
+  return error instanceof Error ? error.message : 'Não foi possível concluir a operação.';
 }
 
 function isLeader(role: MinistryMembership['role']) {
@@ -66,11 +66,19 @@ export function UnavailabilityPage({ churchId, role, user }: UnavailabilityPageP
   const [unavailabilities, setUnavailabilities] = useState<Unavailability[]>([]);
   const [members, setMembers] = useState<TeamMember[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [savingDate, setSavingDate] = useState<string | null>(null);
+  const [selectedDates, setSelectedDates] = useState<Set<string>>(() => new Set());
+  const [isSaving, setIsSaving] = useState(false);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
   const [error, setError] = useState('');
+  const [success, setSuccess] = useState('');
   const [refreshToken, setRefreshToken] = useState(0);
   const leader = isLeader(role);
   const reload = useCallback(() => setRefreshToken((value) => value + 1), []);
+
+  useEffect(() => {
+    setSelectedDates(new Set());
+    setSuccess('');
+  }, [churchId, user.uid]);
 
   useEffect(() => {
     let cancelled = false;
@@ -148,35 +156,66 @@ export function UnavailabilityPage({ churchId, role, user }: UnavailabilityPageP
   const upcoming = unavailabilities
     .filter((entry) => entry.date >= todayKey && entry.date <= endKey)
     .sort((left, right) => left.date.localeCompare(right.date));
+  const ownEntries = unavailabilities
+    .filter((entry) => entry.memberId === user.uid)
+    .sort((left, right) => left.date.localeCompare(right.date));
   const memberNames = new Map(members.map((member) => [member.id, member.name]));
 
-  async function toggleDate(date: Date) {
+  function toggleSelectedDate(date: Date) {
     const dateValue = dayKey(date);
-    const existing = ownDays.get(dateValue);
-    setSavingDate(dateValue);
+    if (ownDays.has(dateValue)) return;
     setError('');
+    setSuccess('');
+    setSelectedDates((current) => {
+      const next = new Set(current);
+      if (next.has(dateValue)) next.delete(dateValue);
+      else next.add(dateValue);
+      return next;
+    });
+  }
+
+  async function saveUnavailabilities() {
+    if (!selectedDates.size) return;
+    setIsSaving(true);
+    setError('');
+    setSuccess('');
     try {
-      if (existing) {
-        await deleteDoc(doc(db, 'churches', churchId, 'unavailabilities', existing.id));
-      } else {
-        await setDoc(
-          doc(db, 'churches', churchId, 'unavailabilities', `${user.uid}_${dateValue}`),
-          {
-            memberId: user.uid,
-            memberName: user.displayName ?? user.email ?? 'Integrante',
-            date: dateValue,
-            period,
-            reason: reason.trim(),
-            createdAt: serverTimestamp(),
-            updatedAt: serverTimestamp(),
-          },
-        );
+      const batch = writeBatch(db);
+      const memberName = user.displayName?.trim() || user.email?.split('@')[0] || 'Integrante';
+      for (const dateValue of selectedDates) {
+        batch.set(doc(db, 'churches', churchId, 'unavailabilities', `${user.uid}_${dateValue}`), {
+          memberId: user.uid,
+          memberName,
+          date: dateValue,
+          period,
+          reason: reason.trim(),
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
       }
+      await batch.commit();
+      setSelectedDates(new Set());
+      setSuccess('Indisponibilidade salva com sucesso');
       reload();
     } catch (saveError) {
       setError(errorText(saveError));
     } finally {
-      setSavingDate(null);
+      setIsSaving(false);
+    }
+  }
+
+  async function deleteUnavailability(entry: Unavailability) {
+    if (entry.memberId !== user.uid) return;
+    setDeletingId(entry.id);
+    setError('');
+    setSuccess('');
+    try {
+      await deleteDoc(doc(db, 'churches', churchId, 'unavailabilities', entry.id));
+      reload();
+    } catch (deleteError) {
+      setError(errorText(deleteError));
+    } finally {
+      setDeletingId(null);
     }
   }
 
@@ -189,6 +228,7 @@ export function UnavailabilityPage({ churchId, role, user }: UnavailabilityPageP
           <button className="text-button" onClick={reload}>Tentar novamente</button>
         </div>
       )}
+      {success && <div className="unavailability-success" role="status">{success}</div>}
 
       <header className="schedules-page-heading">
         <div>
@@ -202,7 +242,7 @@ export function UnavailabilityPage({ churchId, role, user }: UnavailabilityPageP
         <div className="unavailability-calendar-heading">
           <div>
             <h2>Minha indisponibilidade</h2>
-            <p>Toque em uma data para bloquear ou liberar.</p>
+            <p>Selecione uma ou mais datas; os bloqueios existentes podem ser apagados na lista abaixo.</p>
           </div>
           <div className="calendar-month-controls">
             <button
@@ -257,19 +297,20 @@ export function UnavailabilityPage({ churchId, role, user }: UnavailabilityPageP
                   'calendar-day',
                   inMonth ? '' : 'outside-month',
                   blocked ? 'blocked' : '',
+                  selectedDates.has(dateValue) ? 'selected' : '',
                   dateValue === todayKey ? 'today' : '',
                   isPast ? 'past' : '',
                 ].filter(Boolean).join(' ')}
                 key={dateValue}
-                onClick={() => void toggleDate(date)}
-                disabled={!inMonth || isPast || savingDate === dateValue || isLoading}
+                onClick={() => toggleSelectedDate(date)}
+                disabled={!inMonth || isPast || Boolean(blocked) || isSaving || isLoading}
                 role="gridcell"
+                aria-pressed={selectedDates.has(dateValue)}
                 aria-label={`${dateValue}${blocked ? `, bloqueado: ${blocked.period}` : ''}${isPast ? ', data passada' : ''}`}
                 title={blocked ? `${blocked.period}${blocked.reason ? ` · ${blocked.reason}` : ''}` : undefined}
               >
                 <span>{date.getDate()}</span>
                 {blocked && <i aria-hidden="true" />}
-                {savingDate === dateValue && <small>…</small>}
               </button>
             );
           })}
@@ -277,8 +318,58 @@ export function UnavailabilityPage({ churchId, role, user }: UnavailabilityPageP
         <p className="calendar-help">
           {isLoading
             ? 'Carregando calendário…'
-            : 'Escolha o período e, se quiser, informe o motivo antes de marcar. Toque novamente para liberar.'}
+            : 'Escolha o período e, se quiser, informe o motivo. Datas bloqueadas podem ser removidas pela lixeira.'}
         </p>
+        <div className="unavailability-save-row">
+          <span>
+            {selectedDates.size
+              ? `${selectedDates.size} ${selectedDates.size === 1 ? 'data selecionada' : 'datas selecionadas'}`
+              : 'Selecione datas no calendário para continuar.'}
+          </span>
+          <button
+            className="primary-button"
+            onClick={() => void saveUnavailabilities()}
+            disabled={!selectedDates.size || isSaving || isLoading}
+          >
+            {isSaving ? 'Salvando…' : 'Salvar Indisponibilidade'}
+          </button>
+        </div>
+      </section>
+
+      <section className="ministry-section team-unavailability-section">
+        <div className="ministry-section-heading">
+          <div>
+            <h2>Minhas indisponibilidades</h2>
+            <p>Somente você pode apagar os seus registros.</p>
+          </div>
+          <span className="team-unavailability-count">{ownEntries.length} registros</span>
+        </div>
+        {ownEntries.length ? (
+          <div className="team-unavailability-list">
+            {ownEntries.map((entry) => (
+              <article key={entry.id}>
+                <span className="unavailability-date">{displayDate(entry.date)}</span>
+                <div className="team-unavailability-info">
+                  <strong>{memberNames.get(entry.memberId) || entry.memberName || 'Integrante'}</strong>
+                  <span>{entry.period}{entry.reason ? ` · ${entry.reason}` : ''}</span>
+                </div>
+                <button
+                  className="icon-button remove-own-unavailability"
+                  onClick={() => void deleteUnavailability(entry)}
+                  disabled={deletingId === entry.id || isSaving}
+                  aria-label={`Apagar indisponibilidade de ${displayDate(entry.date)}`}
+                  title="Apagar"
+                >
+                  <Trash2 size={15} />
+                </button>
+              </article>
+            ))}
+          </div>
+        ) : (
+          <div className="dashboard-empty-card">
+            <p>{isLoading ? 'Carregando indisponibilidades…' : 'Você ainda não registrou indisponibilidades.'}</p>
+          </div>
+        )}
       </section>
 
       {leader && (
@@ -310,10 +401,12 @@ export function UnavailabilityPage({ churchId, role, user }: UnavailabilityPageP
                   {entry.memberId === user.uid && (
                     <button
                       className="icon-button remove-own-unavailability"
-                      onClick={() => void toggleDate(new Date(`${entry.date}T12:00:00`))}
-                      aria-label={`Liberar ${displayDate(entry.date)}`}
+                      onClick={() => void deleteUnavailability(entry)}
+                      disabled={deletingId === entry.id || isSaving}
+                      aria-label={`Apagar indisponibilidade de ${displayDate(entry.date)}`}
+                      title="Apagar"
                     >
-                      <X size={15} />
+                      <Trash2 size={15} />
                     </button>
                   )}
                 </article>

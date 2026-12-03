@@ -1,0 +1,25 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isChurchMember(churchId) {
+      return request.auth != null &&
+        exists(/databases/$(database)/documents/churches/$(churchId)/members/$(request.auth.uid));
+    }
+
+    match /churches/{churchId}/members/{memberId} {
+      allow read: if isChurchMember(churchId);
+    }
+
+    match /churches/{churchId}/unavailabilities/{docId} {
+      allow read: if isChurchMember(churchId);
+      allow create: if isChurchMember(churchId) &&
+        request.resource.data.memberId == request.auth.uid;
+      allow update: if isChurchMember(churchId) &&
+        resource.data.memberId == request.auth.uid &&
+        request.resource.data.memberId == request.auth.uid;
+      allow delete: if isChurchMember(churchId) &&
+        resource.data.memberId == request.auth.uid;
+    }
+  }
+}

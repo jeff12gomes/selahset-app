@@ -529,9 +529,15 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 .calendar-day.outside-month { visibility: hidden; }
 .calendar-day.past { color: var(--muted); opacity: .48; }
 .calendar-day.blocked { border-color: color-mix(in srgb, #bd6a4e 25%, var(--line)); background: color-mix(in srgb, #bd6a4e 10%, var(--surface)); color: #bd6a4e; font-weight: 700; }
+.calendar-day.selected { border-color: var(--accent); background: var(--accent-wash); color: var(--accent-strong); font-weight: 700; }
+.calendar-day.blocked:disabled { cursor: default; }
 .calendar-day i { position: absolute; right: 7px; bottom: 7px; }
 .calendar-day small { position: absolute; bottom: 4px; color: var(--accent); font-size: 7px; }
 .calendar-help { margin: 13px 0 0; color: var(--muted); font-size: 8px; line-height: 1.5; }
+.unavailability-save-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-top: 15px; }
+.unavailability-save-row > span { color: var(--muted); font-size: 9px; }
+.unavailability-save-row .primary-button { min-height: 38px; font-size: 9px; }
+.unavailability-success { margin-bottom: 12px; padding: 10px 12px; border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--line)); border-radius: 7px; background: var(--accent-wash); color: var(--accent-strong); font-size: 9px; }
 .team-unavailability-section { margin-top: 3px; }
 .team-unavailability-count { flex: none; padding: 6px 9px; border-radius: 5px; background: var(--surface-soft); color: var(--muted-strong); font-size: 8px; }
 .team-unavailability-list { overflow: hidden; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
