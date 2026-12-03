@@ -44,7 +44,7 @@ const themes: Array<{ value: Theme; label: string }> = [
 
 function readStoredTheme(): Theme {
   const value = localStorage.getItem('selahset-theme');
-  return value === 'dark' || value === 'contrast' ? value : 'light';
+  return value === 'light' || value === 'contrast' ? value : 'dark';
 }
 
 function normalizeText(value: string) {
@@ -202,7 +202,7 @@ export default function App() {
 
       <main className="main-content">
         <header className="topbar">
-          <div className="mobile-brand"><SelahSetLogo compact /></div>
+          <div className="mobile-brand"><SelahSetLogo variant="icon" /></div>
           <div className="breadcrumbs"><span>Biblioteca</span><ChevronRight size={14} /><strong>{showFavorites ? 'Favoritos' : 'Hinário'}</strong></div>
           <div className="topbar-actions">
             <label className="theme-picker" aria-label="Tema visual">

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Minus, Plus, X } from 'lucide-react';
+import { SelahSetLogo } from '../brand/SelahSetLogo';
 import { ChordProContent } from './ChordProContent';
 import { transposeChordPro } from '../../lib/chordPro';
 
@@ -70,6 +71,7 @@ export function StageMode({ items, initialIndex = 0, onClose }: StageModeProps) 
   return (
     <div className="stage-mode" role="dialog" aria-modal="true" aria-label="Modo Palco">
       <header className="stage-mode-header">
+        <SelahSetLogo variant="icon" className="stage-brand" />
         <div>
           <span>{current.type === 'song' ? 'MODO PALCO' : 'ROTEIRO DO CULTO'}</span>
           <strong>{index + 1} / {items.length}</strong>

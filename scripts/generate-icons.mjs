@@ -60,26 +60,19 @@ function png(size) {
 
   for (let y = 0; y < size; y += 1) {
     for (let x = 0; x < size; x += 1) {
-      const nx = x / size;
-      const ny = y / size;
-      const cornerRadius = size * 0.19;
-      const nearestX = Math.max(cornerRadius, Math.min(size - cornerRadius, x));
-      const nearestY = Math.max(cornerRadius, Math.min(size - cornerRadius, y));
-      if ((x - nearestX) ** 2 + (y - nearestY) ** 2 > cornerRadius ** 2) continue;
-      const tint = Math.round(14 * (1 - ny) + 3 * nx);
-      setPixel(x, y, [48 - tint, 83 - tint, 67 - tint]);
+      setPixel(x, y, [0, 0, 0]);
     }
   }
 
-  const cream = [249, 248, 240];
-  const gold = [224, 185, 133];
-  line(105, 47, 105, 111, 12, cream);
-  line(105, 47, 144, 38, 12, cream);
-  line(144, 38, 144, 102, 12, cream);
-  circle(89, 115, 17, cream);
-  circle(128, 106, 17, cream);
-  line(45, 139, 75, 139, 8, gold);
-  line(45, 156, 75, 156, 8, gold);
+  const orange = [249, 115, 22];
+  line(45, 113, 45, 150, 10, orange);
+  line(66, 93, 66, 150, 10, orange);
+  line(87, 121, 87, 150, 10, orange);
+  line(126, 42, 126, 116, 12, orange);
+  line(126, 42, 159, 34, 12, orange);
+  line(159, 34, 159, 105, 12, orange);
+  circle(112, 125, 19, orange);
+  circle(145, 114, 19, orange);
 
   const raw = Buffer.alloc(size * (size * 4 + 1));
   for (let y = 0; y < size; y += 1) {

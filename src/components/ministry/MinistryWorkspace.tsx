@@ -68,7 +68,7 @@ function initials(name: string) {
 
 function readTheme(): Theme {
   const savedTheme = localStorage.getItem('selahset-theme');
-  return savedTheme === 'dark' || savedTheme === 'contrast' ? savedTheme : 'light';
+  return savedTheme === 'light' || savedTheme === 'contrast' ? savedTheme : 'dark';
 }
 
 function messageReadKey(uid: string, churchId: string) {
