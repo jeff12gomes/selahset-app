@@ -64,6 +64,8 @@ interface MinistryHomePageProps {
   user: User;
   ministries: MinistryMembership[];
   onSelectMinistry: (churchId: string) => void;
+  onOpenUnavailability: () => void;
+  onOpenOverview: () => void;
   quickAction: QuickAction | null;
   quickActionRequest: number;
   onQuickActionHandled: () => void;
@@ -74,7 +76,14 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 function toDate(value: unknown): Date | null {
   if (value instanceof Date) return Number.isNaN(value.getTime()) ? null : value;
   if (typeof value === 'string' || typeof value === 'number') {
-    const date = new Date(value);
+    const date =
+      typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)
+        ? new Date(
+            Number(value.slice(0, 4)),
+            Number(value.slice(5, 7)) - 1,
+            Number(value.slice(8, 10)),
+          )
+        : new Date(value);
     return Number.isNaN(date.getTime()) ? null : date;
   }
   if (typeof value === 'object' && value !== null) {
@@ -108,7 +117,8 @@ function nameInitials(name: string) {
 }
 
 function getUnavailableDates(data: DocumentData, now: Date) {
-  const end = new Date(now.getTime() + 30 * DAY_MS);
+  const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const end = new Date(startOfToday.getTime() + 30 * DAY_MS);
   const raw = data.unavailability ?? data.unavailabilities ?? data.unavailableDates ?? [];
   const entries = Array.isArray(raw) ? raw : [];
 
@@ -125,11 +135,11 @@ function getUnavailableDates(data: DocumentData, now: Date) {
         : startValue;
     const start = toDate(startValue);
     const finish = toDate(endValue);
-    if (!start || !finish || finish < now || start > end) return [];
+    if (!start || !finish || finish < startOfToday || start > end) return [];
 
     const dates: Date[] = [];
     for (
-      const date = new Date(Math.max(start.getTime(), now.getTime()));
+      const date = new Date(Math.max(start.getTime(), startOfToday.getTime()));
       date <= finish && date <= end;
       date.setDate(date.getDate() + 1)
     ) {
@@ -149,11 +159,20 @@ function getBirthdayDate(value: unknown) {
 }
 
 function scheduleDate(data: DocumentData) {
-  return toDate(data.date ?? data.startAt ?? data.startsAt ?? data.datetime);
+  const date = toDate(data.data ?? data.date ?? data.startAt ?? data.startsAt ?? data.datetime);
+  const time =
+    (typeof data.horario === 'string' && data.horario) ||
+    (typeof data.time === 'string' && data.time);
+  if (date && time) {
+    const match = /^(\d{2}):(\d{2})$/.exec(time);
+    if (match) date.setHours(Number(match[1]), Number(match[2]), 0, 0);
+  }
+  return date;
 }
 
 function scheduleTitle(data: DocumentData) {
   return (
+    (typeof data.titulo === 'string' && data.titulo) ||
     (typeof data.title === 'string' && data.title) ||
     (typeof data.serviceName === 'string' && data.serviceName) ||
     (typeof data.eventName === 'string' && data.eventName) ||
@@ -183,6 +202,8 @@ export function MinistryHomePage({
   user,
   ministries,
   onSelectMinistry,
+  onOpenUnavailability,
+  onOpenOverview,
   quickAction,
   quickActionRequest,
   onQuickActionHandled,
@@ -223,21 +244,21 @@ export function MinistryHomePage({
     let cancelled = false;
     setIsLoading(true);
     setError(null);
-    const nowTime = Date.now();
+    const currentTime = new Date();
 
     async function loadDashboard() {
       const metricResults = await Promise.all(
         ministries.map(async (ministry) => {
-          const [churchSnapshot, scheduleSnapshot, repertoireSnapshot, memberSnapshot] =
+          const [churchSnapshot, plansSnapshot, repertoireSnapshot, memberSnapshot] =
             await Promise.all([
               getDoc(doc(db, 'churches', ministry.id)),
-              getDocs(collection(db, 'churches', ministry.id, 'schedules')),
+              getDocs(collection(db, 'churches', ministry.id, 'servicePlans')),
               getDocs(collection(db, 'churches', ministry.id, 'repertoire')),
               getDocs(collection(db, 'churches', ministry.id, 'members')),
             ]);
-          const scheduleCount = scheduleSnapshot.docs.filter((schedule) => {
-            const date = scheduleDate(schedule.data());
-            return date !== null && date.getTime() >= nowTime;
+          const scheduleCount = plansSnapshot.docs.filter((plan) => {
+            const date = scheduleDate(plan.data());
+            return date !== null && date.getTime() >= currentTime.getTime();
           }).length;
           const churchMembers = churchSnapshot.exists()
             ? churchSnapshot.data().memberIds
@@ -256,9 +277,16 @@ export function MinistryHomePage({
         }),
       );
 
-      const [memberSnapshot, announcementSnapshot, userScheduleSnapshot, churchSnapshot] =
+      const [
+        memberSnapshot,
+        unavailabilitySnapshot,
+        announcementSnapshot,
+        userScheduleSnapshot,
+        churchSnapshot,
+      ] =
         await Promise.all([
           getDocs(collection(db, 'churches', churchId, 'members')),
+          getDocs(collection(db, 'churches', churchId, 'unavailabilities')),
           getDocs(collection(db, 'churches', churchId, 'announcements')),
           getDocs(
             query(
@@ -270,9 +298,29 @@ export function MinistryHomePage({
         ]);
 
       if (cancelled) return;
-      const currentTime = new Date();
+      const dashboardNow = new Date();
+      const startOfToday = new Date(
+        dashboardNow.getFullYear(),
+        dashboardNow.getMonth(),
+        dashboardNow.getDate(),
+      );
+      const endOfWindow = new Date(startOfToday.getTime() + 30 * DAY_MS);
       const nextMembers = memberSnapshot.docs.map((snapshot) => {
         const data = snapshot.data();
+        const storedUnavailable = getUnavailableDates(data, dashboardNow);
+        const collectionUnavailable = unavailabilitySnapshot.docs.flatMap((entry) => {
+          const entryData = entry.data();
+          const date = toDate(entryData.date);
+          if (
+            entryData.memberId !== snapshot.id ||
+            !date ||
+            date < startOfToday ||
+            date > endOfWindow
+          ) {
+            return [];
+          }
+          return [date];
+        });
         return {
           id: snapshot.id,
           name:
@@ -281,7 +329,7 @@ export function MinistryHomePage({
             'Integrante',
           email: typeof data.email === 'string' ? data.email : '',
           birthDate: typeof data.birthDate === 'string' ? data.birthDate : null,
-          unavailableDates: getUnavailableDates(data, currentTime),
+          unavailableDates: [...storedUnavailable, ...collectionUnavailable],
         };
       });
       const nextAnnouncements = announcementSnapshot.docs
@@ -304,7 +352,7 @@ export function MinistryHomePage({
         .flatMap((snapshot) => {
           const data = snapshot.data();
           const date = scheduleDate(data);
-          if (!date || date < currentTime) return [];
+          if (!date || date < dashboardNow) return [];
           const responses =
             typeof data.responses === 'object' && data.responses !== null
               ? data.responses
@@ -319,7 +367,11 @@ export function MinistryHomePage({
                 (typeof data.function === 'string' && data.function) ||
                 'Integrante',
               response:
-                typeof responses[user.uid] === 'string' ? responses[user.uid] : null,
+                (typeof data.response === 'string' && data.memberId === user.uid
+                  ? data.response
+                  : typeof responses[user.uid] === 'string'
+                    ? responses[user.uid]
+                    : null),
             },
           ];
         })
@@ -524,7 +576,7 @@ export function MinistryHomePage({
       <section className="dashboard-action-grid" aria-label="Ações rápidas">
         <button
           className="dashboard-alert-card"
-          onClick={() => setActiveModal('availability')}
+          onClick={onOpenUnavailability}
           aria-label={`Ver ${unavailableMembers.length} integrantes indisponíveis nos próximos 30 dias`}
         >
           <span className="dashboard-action-icon"><AlertTriangle size={18} /></span>
@@ -602,7 +654,7 @@ export function MinistryHomePage({
             <p>Seus próximos compromissos no ministério.</p>
           </div>
           <span className="schedule-overview-count">{currentMetrics.schedules} futuras</span>
-          <button className="text-button" onClick={() => setActiveModal('schedules')}>
+          <button className="text-button" onClick={onOpenOverview}>
             Ver panorama <ArrowRight size={14} />
           </button>
         </div>

@@ -15,13 +15,24 @@ import {
 import { SelahSetLogo } from '../brand/SelahSetLogo';
 import { useAuth, type UserProfile } from '../../contexts/AuthContext';
 import { MinistryHomePage } from '../../pages/ministry/MinistryHomePage';
+import { ScheduleOverviewPage } from '../../pages/ministry/ScheduleOverviewPage';
+import { SchedulesPage } from '../../pages/ministry/SchedulesPage';
+import { UnavailabilityPage } from '../../pages/ministry/UnavailabilityPage';
 
-type MinistryPage = 'home' | 'schedules' | 'repertoire' | 'messages' | 'ministry';
+type MinistryPage =
+  | 'home'
+  | 'schedules'
+  | 'overview'
+  | 'availability'
+  | 'repertoire'
+  | 'messages'
+  | 'ministry';
+type MainNavigationPage = Exclude<MinistryPage, 'overview' | 'availability'>;
 type Shortcut = 'availability' | 'panorama' | 'birthdays' | 'metronome';
 type Theme = 'light' | 'dark' | 'contrast';
 
 const navigation: Array<{
-  id: MinistryPage;
+  id: MainNavigationPage;
   label: string;
   icon: typeof Home;
   description: string;
@@ -157,6 +168,7 @@ export function MinistryWorkspace({ mode = 'ministry', profile, onOpenLibrary }:
     if (succeeded) {
       setAddingMinistry(false);
       setChurchName('');
+      setActivePage('home');
     }
   }
 
@@ -169,6 +181,7 @@ export function MinistryWorkspace({ mode = 'ministry', profile, onOpenLibrary }:
     if (succeeded) {
       setAddingMinistry(false);
       setInviteCode('');
+      setActivePage('home');
     }
   }
 
@@ -178,12 +191,17 @@ export function MinistryWorkspace({ mode = 'ministry', profile, onOpenLibrary }:
       setMetronomeOpen(true);
       return;
     }
-    setActivePage('home');
-    setQuickAction(shortcut === 'panorama' ? 'schedules' : shortcut);
-    setQuickActionRequest((request) => request + 1);
+    if (shortcut === 'birthdays') {
+      setActivePage('home');
+      setQuickAction('birthdays');
+      setQuickActionRequest((request) => request + 1);
+    } else {
+      setQuickAction(null);
+      setActivePage(shortcut === 'availability' ? 'availability' : 'overview');
+    }
   }
 
-  function selectPage(page: MinistryPage) {
+  function selectPage(page: MainNavigationPage) {
     setActivePage(page);
     setMobileDrawerOpen(false);
   }
@@ -260,6 +278,12 @@ export function MinistryWorkspace({ mode = 'ministry', profile, onOpenLibrary }:
   }
 
   const selectedPage = navigation.find((item) => item.id === activePage) ?? navigation[0];
+  const activePageLabel =
+    activePage === 'overview'
+      ? 'Panorama de escalas'
+      : activePage === 'availability'
+        ? 'Indisponibilidades'
+        : selectedPage.label;
 
   return (
     <div className="ministry-app-shell">
@@ -331,7 +355,7 @@ export function MinistryWorkspace({ mode = 'ministry', profile, onOpenLibrary }:
           <div className="ministry-breadcrumb">
             <span>Área do Ministério</span>
             <span>/</span>
-            <strong>{selectedPage.label}</strong>
+            <strong>{activePageLabel}</strong>
           </div>
           <div className="ministry-topbar-actions">
             <label className="ministry-theme-picker">
@@ -385,6 +409,26 @@ export function MinistryWorkspace({ mode = 'ministry', profile, onOpenLibrary }:
               quickAction={quickAction}
               quickActionRequest={quickActionRequest}
               onQuickActionHandled={() => setQuickAction(null)}
+              onOpenUnavailability={() => setActivePage('availability')}
+              onOpenOverview={() => setActivePage('overview')}
+            />
+          ) : activePage === 'schedules' ? (
+            <SchedulesPage
+              churchId={selectedMinistry.id}
+              role={selectedMinistry.role ?? profile.churchRole}
+              user={user!}
+              onOpenOverview={() => setActivePage('overview')}
+            />
+          ) : activePage === 'availability' ? (
+            <UnavailabilityPage
+              churchId={selectedMinistry.id}
+              role={selectedMinistry.role ?? profile.churchRole}
+              user={user!}
+            />
+          ) : activePage === 'overview' ? (
+            <ScheduleOverviewPage
+              churchId={selectedMinistry.id}
+              onBack={() => setActivePage('schedules')}
             />
           ) : (
             <section className="ministry-module-placeholder">
