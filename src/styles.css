@@ -1035,3 +1035,132 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
   .messages-enter-hint { right: 53px; }
   .message-picker-modal, .message-song-preview { padding: 26px 17px; }
 }
+.ministry-settings-page { display: grid; gap: 20px; }
+.settings-page-heading h1 { margin: 8px 0 4px; font-family: Georgia, "Times New Roman", serif; font-size: 31px; font-weight: 500; letter-spacing: -.7px; }
+.settings-page-heading .eyebrow { color: var(--accent); }
+.settings-tabs { width: fit-content; display: flex; gap: 4px; padding: 4px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-soft); }
+.settings-tabs button { min-height: 34px; display: inline-flex; align-items: center; gap: 7px; padding: 0 14px; border: 0; border-radius: 6px; background: transparent; color: var(--muted-strong); font-size: 9px; cursor: pointer; }
+.settings-tabs button.active { background: var(--surface); color: var(--accent-strong); font-weight: 700; box-shadow: 0 1px 3px rgba(20, 35, 28, .08); }
+.settings-tabs button span { min-width: 18px; padding: 2px 5px; border-radius: 10px; background: var(--accent-wash); color: var(--accent-strong); font-size: 8px; text-align: center; }
+.settings-info-panel, .settings-members-panel { display: grid; gap: 22px; }
+.settings-ministry-card { min-width: 0; display: flex; align-items: flex-start; gap: 15px; padding: 20px; border: 1px solid var(--line); border-radius: 10px; background: linear-gradient(120deg, var(--surface), var(--accent-wash)); }
+.settings-ministry-icon, .settings-action-icon, .settings-role-icon { width: 40px; height: 40px; flex: none; display: grid; place-items: center; border-radius: 9px; background: var(--accent-wash); color: var(--accent-strong); }
+.settings-ministry-main { min-width: 0; flex: 1; }
+.settings-ministry-main > .eyebrow { color: var(--accent); }
+.settings-ministry-title-row { display: flex; align-items: center; gap: 12px; }
+.settings-ministry-title-row h2 { overflow: hidden; margin: 7px 0 14px; font-family: Georgia, serif; font-size: 22px; font-weight: 500; text-overflow: ellipsis; }
+.settings-ministry-title-row .text-button { flex: none; font-size: 8px; }
+.settings-name-form { display: flex; align-items: center; gap: 7px; margin: 7px 0 13px; }
+.settings-name-form input, .settings-add-role-form input { min-width: 0; height: 36px; flex: 1; padding: 0 9px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--ink); font-size: 9px; }
+.settings-name-form .primary-button { min-height: 35px; padding: 0 9px; font-size: 8px; }
+.settings-invite-inline { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding-top: 12px; border-top: 1px solid var(--line); color: var(--muted-strong); font-size: 9px; }
+.settings-invite-inline > svg { color: var(--accent); }
+.settings-invite-inline > span { flex: 1; }
+.settings-invite-inline strong { margin-left: 5px; color: var(--ink); letter-spacing: 1px; }
+.settings-invite-inline .outline-button { min-height: 31px; height: 31px; padding: 0 9px; font-size: 8px; }
+.settings-section-title { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.settings-section-title h2 { margin: 0 0 4px; font-family: Georgia, serif; font-size: 19px; font-weight: 500; }
+.settings-section-title p { margin: 0; color: var(--muted); font-size: 9px; }
+.settings-action-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.settings-action-card { min-width: 0; min-height: 82px; display: flex; align-items: center; gap: 11px; padding: 13px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); text-align: left; cursor: pointer; transition: border-color .16s, transform .16s; }
+.settings-action-card:hover { transform: translateY(-1px); border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
+.settings-action-card .settings-action-icon { width: 36px; height: 36px; }
+.settings-action-card > span:nth-child(2) { min-width: 0; flex: 1; display: grid; gap: 5px; }
+.settings-action-card strong { font-size: 9px; }
+.settings-action-card small { color: var(--muted); font-size: 8px; line-height: 1.4; }
+.settings-action-card > svg { flex: none; color: var(--accent); }
+.settings-member-list { display: grid; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); overflow: hidden; }
+.settings-member-row { min-width: 0; display: flex; align-items: center; gap: 11px; padding: 13px 15px; border-bottom: 1px solid var(--line); }
+.settings-member-row:last-child { border-bottom: 0; }
+.settings-member-row.inactive { opacity: .7; }
+.settings-member-row > .birthday-avatar { width: 39px; height: 39px; }
+.settings-member-details { min-width: 0; flex: 1; display: grid; gap: 5px; }
+.settings-member-name { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; }
+.settings-member-name > strong { max-width: 260px; overflow: hidden; font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
+.settings-member-details > small { overflow: hidden; color: var(--muted); font-size: 8px; text-overflow: ellipsis; white-space: nowrap; }
+.settings-leader-badge, .settings-inactive-badge { display: inline-flex; align-items: center; gap: 4px; padding: 3px 6px; border-radius: 10px; background: var(--accent-wash); color: var(--accent-strong); font-size: 7px; font-weight: 700; }
+.settings-inactive-badge { background: var(--surface-soft); color: var(--muted); }
+.settings-function-tags { display: flex; flex-wrap: wrap; gap: 4px; }
+.settings-function-tags span { padding: 3px 6px; border: 1px solid var(--line); border-radius: 5px; color: var(--muted-strong); font-size: 7px; }
+.settings-function-tags .muted-tag { color: var(--muted); }
+.settings-member-actions { display: flex; align-items: center; gap: 6px; }
+.settings-member-actions .outline-button { min-height: 30px; height: 30px; padding: 0 8px; font-size: 7px; }
+.settings-remove-button { width: 30px; height: 30px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--muted); cursor: pointer; }
+.settings-remove-button:hover:not(:disabled) { border-color: #bd5b50; color: #bd5b50; }
+.settings-remove-button:disabled { opacity: .45; cursor: default; }
+.settings-empty-state { min-height: 150px; display: grid; place-items: center; align-content: center; gap: 9px; border: 1px dashed var(--line); border-radius: 8px; color: var(--muted); }
+.settings-empty-state p { margin: 0; font-size: 9px; }
+.settings-modal { width: min(610px, 100%); max-height: min(90svh, 820px); overflow-y: auto; }
+.settings-modal > .eyebrow { color: var(--accent); }
+.settings-modal > h2 { margin-bottom: 8px; }
+.settings-modal-description { margin: 0 0 15px; color: var(--muted); font-size: 9px; line-height: 1.6; }
+.settings-invite-code { min-height: 72px; display: flex; align-items: center; justify-content: center; gap: 12px; margin: 18px 0; border: 1px dashed color-mix(in srgb, var(--accent) 45%, var(--line)); border-radius: 8px; background: var(--accent-wash); color: var(--accent-strong); }
+.settings-invite-code strong { font-size: 20px; letter-spacing: 3px; }
+.settings-modal-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.settings-modal-actions .outline-button, .settings-modal-actions .primary-button { min-height: 36px; font-size: 8px; }
+.settings-role-list, .settings-leader-list, .settings-template-list { max-height: 330px; overflow-y: auto; border: 1px solid var(--line); border-radius: 7px; background: var(--surface); }
+.settings-role-row, .settings-leader-row, .settings-template-row { min-height: 48px; display: flex; align-items: center; gap: 9px; padding: 7px 10px; border-bottom: 1px solid var(--line); color: var(--ink); font-size: 9px; }
+.settings-role-row:last-child, .settings-leader-row:last-child, .settings-template-row:last-child { border-bottom: 0; }
+.settings-role-icon { width: 29px; height: 29px; border-radius: 6px; }
+.settings-role-row > span:nth-child(2) { min-width: 0; flex: 1; }
+.settings-role-row > small { color: var(--muted); font-size: 7px; }
+.settings-role-row .settings-remove-button { width: 27px; height: 27px; }
+.settings-add-role-form { display: flex; gap: 7px; margin-top: 10px; }
+.settings-add-role-form .primary-button { min-height: 36px; padding: 0 10px; font-size: 8px; }
+.settings-leader-row .birthday-avatar { width: 32px; height: 32px; }
+.settings-leader-person { min-width: 0; flex: 1; display: grid; gap: 4px; }
+.settings-leader-person strong { overflow: hidden; font-size: 9px; text-overflow: ellipsis; white-space: nowrap; }
+.settings-leader-person small { overflow: hidden; color: var(--muted); font-size: 7px; text-overflow: ellipsis; white-space: nowrap; }
+.settings-switch { width: 38px; height: 22px; position: relative; flex: none; border: 1px solid var(--line); border-radius: 20px; background: var(--surface-soft); cursor: pointer; }
+.settings-switch span { width: 16px; height: 16px; position: absolute; top: 2px; left: 2px; border-radius: 50%; background: var(--muted); transition: transform .16s, background .16s; }
+.settings-switch.on { border-color: var(--accent-strong); background: var(--accent-strong); }
+.settings-switch.on span { transform: translateX(16px); background: var(--surface); }
+.settings-switch:disabled { opacity: .55; cursor: not-allowed; }
+.settings-modal-footer { display: flex; justify-content: flex-end; margin-top: 12px; }
+.settings-modal-footer .primary-button { min-height: 36px; font-size: 8px; }
+.settings-template-form { margin-top: 12px !important; }
+.settings-template-form label > small { color: var(--muted); font-size: 7px; font-weight: 400; line-height: 1.6; }
+.settings-template-form code { color: var(--accent-strong); }
+.settings-template-form .primary-button { min-height: 36px; }
+.settings-template-form-actions { display: flex; align-items: center; gap: 10px; }
+.settings-template-form-actions .auth-submit { flex: 1; }
+.settings-template-actions { display: flex; align-items: center; gap: 5px; }
+.settings-edit-button { width: 30px; height: 30px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--muted-strong); cursor: pointer; }
+.settings-edit-button:hover:not(:disabled) { border-color: var(--accent); color: var(--accent-strong); }
+.settings-edit-button:disabled { opacity: .45; cursor: default; }
+.settings-template-row { justify-content: space-between; }
+.settings-template-row > div { min-width: 0; display: grid; gap: 4px; }
+.settings-template-row strong { overflow: hidden; font-size: 9px; text-overflow: ellipsis; white-space: nowrap; }
+.settings-template-row small, .settings-modal-empty { color: var(--muted); font-size: 8px; }
+.settings-modal-empty { padding: 10px; text-align: center; }
+.settings-profile-form { margin-top: 14px !important; }
+.settings-function-picker { margin: 0; padding: 12px; border: 1px solid var(--line); border-radius: 7px; }
+.settings-function-picker legend { padding: 0 5px; color: var(--muted-strong); font-size: 9px; font-weight: 600; }
+.settings-function-picker > div { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+.settings-function-picker label { display: flex; align-items: center; gap: 7px; color: var(--muted-strong); font-size: 8px; font-weight: 400; cursor: pointer; }
+.settings-function-picker input { width: 14px; height: 14px; flex: none; accent-color: var(--accent-strong); }
+.settings-function-picker span { line-height: 1.4; }
+.settings-member-edit-modal .settings-function-picker { margin-top: 14px; }
+.ministry-settings-notice { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--line)); border-radius: 7px; background: var(--accent-wash); color: var(--accent-strong); font-size: 9px; }
+.ministry-settings-notice .text-button { flex: none; }
+@media (max-width: 700px) {
+  .settings-action-grid { grid-template-columns: 1fr; }
+  .settings-ministry-card { padding: 15px; }
+  .settings-member-row { align-items: flex-start; flex-wrap: wrap; padding: 11px; }
+  .settings-member-details { width: calc(100% - 55px); flex: 1 1 calc(100% - 55px); }
+  .settings-member-actions { width: 100%; justify-content: flex-end; }
+}
+@media (max-width: 520px) {
+  .settings-tabs { width: 100%; }
+  .settings-tabs button { flex: 1; justify-content: center; }
+  .settings-ministry-card { align-items: flex-start; gap: 10px; padding: 12px; }
+  .settings-ministry-icon { width: 33px; height: 33px; }
+  .settings-ministry-title-row { align-items: flex-start; flex-direction: column; gap: 0; }
+  .settings-ministry-title-row h2 { margin-bottom: 7px; font-size: 19px; }
+  .settings-invite-inline .outline-button { width: 100%; justify-content: center; }
+  .settings-name-form { flex-wrap: wrap; }
+  .settings-name-form input { flex-basis: 100%; }
+  .settings-modal-actions { flex-direction: column; }
+  .settings-modal-actions button { width: 100%; justify-content: center; }
+  .settings-function-picker > div { grid-template-columns: 1fr; }
+}

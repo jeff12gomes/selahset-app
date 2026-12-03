@@ -49,6 +49,10 @@ interface AuthContextValue {
   createChurch: (name: string) => Promise<boolean>;
   joinChurch: (code: string) => Promise<boolean>;
   selectMinistry: (churchId: string) => void;
+  updateMinistryCache: (
+    churchId: string,
+    updates: Partial<Pick<MinistryMembership, 'name' | 'role' | 'inviteCode'>>,
+  ) => void;
   signOutUser: () => Promise<void>;
 }
 
@@ -149,8 +153,55 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             getDoc(doc(db, 'churches', churchId, 'members', currentUser.uid)),
           ]);
           const churchData = churchSnapshot.exists() ? churchSnapshot.data() : {};
-          const memberData = memberSnapshot.exists() ? memberSnapshot.data() : {};
-          const candidateRole = memberData.role ?? churchData.role;
+          let memberData = memberSnapshot.exists() ? memberSnapshot.data() : {};
+          if (!memberSnapshot.exists() && churchSnapshot.exists()) {
+            const fallbackRole =
+              churchData.ownerId === currentUser.uid
+                ? 'owner'
+                : churchId === nextProfile.churchId
+                  ? nextProfile.churchRole ?? 'member'
+                  : 'member';
+            const memberRef = doc(db, 'churches', churchId, 'members', currentUser.uid);
+            const churchRef = doc(db, 'churches', churchId);
+            memberData = await runTransaction(db, async (transaction) => {
+              const [currentMember, currentChurch] = await Promise.all([
+                transaction.get(memberRef),
+                transaction.get(churchRef),
+              ]);
+              if (currentMember.exists()) return currentMember.data();
+              if (!currentChurch.exists()) {
+                throw new Error('O ministério vinculado à sua conta não foi encontrado.');
+              }
+              const member = {
+                uid: currentUser.uid,
+                name: currentUser.displayName ?? currentUser.email?.split('@')[0] ?? '',
+                nome: currentUser.displayName ?? currentUser.email?.split('@')[0] ?? '',
+                email: currentUser.email ?? '',
+                funcoes: ['Ministro'],
+                role: fallbackRole,
+                perfil:
+                  fallbackRole === 'owner' ||
+                  fallbackRole === 'lider' ||
+                  fallbackRole === 'admin'
+                    ? 'lider'
+                    : 'membro',
+                ativo: true,
+                createdAt: serverTimestamp(),
+              };
+              transaction.set(memberRef, member);
+              transaction.update(churchRef, {
+                memberIds: arrayUnion(currentUser.uid),
+              });
+              return member;
+            });
+          }
+          const candidateRole =
+            memberData.role ??
+            (memberData.perfil === 'lider'
+              ? 'lider'
+              : memberData.perfil === 'membro'
+                ? 'member'
+                : churchData.role);
           const role =
             candidateRole === 'owner' ||
             candidateRole === 'member' ||
@@ -307,9 +358,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             doc(db, 'churches', churchRef.id, 'members', currentUser.uid),
             {
               uid: currentUser.uid,
-              name: currentUser.displayName ?? '',
+              name: currentUser.displayName ?? currentUser.email?.split('@')[0] ?? '',
+              nome: currentUser.displayName ?? currentUser.email?.split('@')[0] ?? '',
               email: currentUser.email ?? '',
+              funcoes: ['Ministro'],
               role: 'owner',
+              perfil: 'lider',
+              ativo: true,
               createdAt: serverTimestamp(),
             },
           );
@@ -375,6 +430,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             typeof churchSnapshot.data().name === 'string'
               ? churchSnapshot.data().name
               : 'Ministério';
+          const existingMember = memberSnapshot.exists() ? memberSnapshot.data() : {};
+          const existingRole =
+            existingMember.role === 'owner' ||
+            existingMember.role === 'member' ||
+            existingMember.role === 'lider' ||
+            existingMember.role === 'admin'
+              ? existingMember.role
+              : existingMember.perfil === 'lider'
+                ? 'lider'
+                : 'member';
 
           transaction.update(churchRef, {
             memberIds: arrayUnion(currentUser.uid),
@@ -383,13 +448,32 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             memberRef,
             {
               uid: currentUser.uid,
-              name: currentUser.displayName ?? '',
+              name:
+                currentUser.displayName ??
+                existingMember.name ??
+                existingMember.nome ??
+                currentUser.email?.split('@')[0] ??
+                '',
+              nome:
+                currentUser.displayName ??
+                existingMember.nome ??
+                existingMember.name ??
+                currentUser.email?.split('@')[0] ??
+                '',
               email: currentUser.email ?? '',
-              role: memberSnapshot.exists()
-                ? memberSnapshot.data().role ?? 'member'
-                : 'member',
+              funcoes: Array.isArray(existingMember.funcoes)
+                ? existingMember.funcoes
+                : ['Ministro'],
+              role: existingRole,
+              perfil:
+                existingRole === 'owner' ||
+                existingRole === 'lider' ||
+                existingRole === 'admin'
+                  ? 'lider'
+                  : 'membro',
+              ativo: true,
               createdAt: memberSnapshot.exists()
-                ? memberSnapshot.data().createdAt ?? serverTimestamp()
+                ? existingMember.createdAt ?? serverTimestamp()
                 : serverTimestamp(),
             },
             { merge: true },
@@ -400,7 +484,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
               churchId,
               churchIds: arrayUnion(churchId),
               churchName,
-              churchRole: 'member',
+              churchRole: existingRole,
               inviteCode: null,
               updatedAt: serverTimestamp(),
             },
@@ -410,7 +494,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             churchId,
             churchIds: [...new Set([...(profile?.churchIds ?? []), churchId])],
             churchName,
-            churchRole: 'member',
+            churchRole: existingRole,
             inviteCode: null,
           };
         });
@@ -443,6 +527,29 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [ministries, user],
   );
 
+  const updateMinistryCache = useCallback(
+    (
+      churchId: string,
+      updates: Partial<Pick<MinistryMembership, 'name' | 'role' | 'inviteCode'>>,
+    ) => {
+      setMinistries((current) =>
+        current.map((ministry) =>
+          ministry.id === churchId ? { ...ministry, ...updates } : ministry,
+        ),
+      );
+      setProfile((current) => {
+        if (!current || current.churchId !== churchId) return current;
+        return {
+          ...current,
+          ...(updates.name !== undefined ? { churchName: updates.name } : {}),
+          ...(updates.role !== undefined ? { churchRole: updates.role } : {}),
+          ...(updates.inviteCode !== undefined ? { inviteCode: updates.inviteCode } : {}),
+        };
+      });
+    },
+    [],
+  );
+
   return (
     <AuthContext.Provider
       value={{
@@ -457,6 +564,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         createChurch,
         joinChurch,
         selectMinistry,
+        updateMinistryCache,
         signOutUser,
       }}
     >

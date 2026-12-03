@@ -18,6 +18,7 @@ import { db } from '../../lib/firebase';
 import { useAuth, type UserProfile } from '../../contexts/AuthContext';
 import { MinistryHomePage } from '../../pages/ministry/MinistryHomePage';
 import { MessagesPage } from '../../pages/ministry/MessagesPage';
+import { MinistrySettingsPage } from '../../pages/ministry/MinistrySettingsPage';
 import { RepertoirePage } from '../../pages/ministry/RepertoirePage';
 import { ScheduleOverviewPage } from '../../pages/ministry/ScheduleOverviewPage';
 import { SchedulesPage } from '../../pages/ministry/SchedulesPage';
@@ -104,6 +105,7 @@ export function MinistryWorkspace({ mode = 'ministry', profile, onOpenLibrary }:
     createChurch,
     joinChurch,
     selectMinistry,
+    updateMinistryCache,
     signOutUser,
   } = useAuth();
   const [activePage, setActivePage] = useState<MinistryPage>('home');
@@ -530,6 +532,16 @@ export function MinistryWorkspace({ mode = 'ministry', profile, onOpenLibrary }:
               role={selectedMinistry.role ?? profile.churchRole}
               user={user!}
               onOpenSchedule={openLinkedSchedule}
+            />
+          ) : activePage === 'ministry' ? (
+            <MinistrySettingsPage
+              churchId={selectedMinistry.id}
+              churchName={selectedMinistry.name}
+              inviteCode={selectedMinistry.inviteCode}
+              role={selectedMinistry.role ?? profile.churchRole}
+              user={user!}
+              profile={profile}
+              onMinistryUpdated={(updates) => updateMinistryCache(selectedMinistry.id, updates)}
             />
           ) : (
             <section className="ministry-module-placeholder">

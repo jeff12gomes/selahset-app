@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import {
-  addDoc,
   collection,
   doc,
   getDocs,
   runTransaction,
   serverTimestamp,
   updateDoc,
+  writeBatch,
 } from 'firebase/firestore';
 import {
   AlertTriangle,
@@ -35,7 +35,7 @@ const instrumentRoles = [
   'Bateria',
   'Teclado',
   'Mesa de som',
-  'Mídia',
+  'Mídia/Projeção',
 ];
 
 type ScheduleTab = 'upcoming' | 'past';
@@ -63,6 +63,11 @@ type Unavailability = {
   date: string;
   period: string;
   reason: string;
+};
+type ScheduleTemplate = {
+  id: string;
+  title: string;
+  items: Array<{ kind: 'song' | 'moment'; title: string; duration: number }>;
 };
 
 interface SchedulesPageProps {
@@ -165,6 +170,8 @@ export function SchedulesPage({
   const [assignments, setAssignments] = useState<Assignment[]>([]);
   const [members, setMembers] = useState<TeamMember[]>([]);
   const [unavailabilities, setUnavailabilities] = useState<Unavailability[]>([]);
+  const [customRoles, setCustomRoles] = useState<string[]>([]);
+  const [templates, setTemplates] = useState<ScheduleTemplate[]>([]);
   const [activeTab, setActiveTab] = useState<ScheduleTab>('upcoming');
   const [selectedPlanId, setSelectedPlanId] = useState<string | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
@@ -173,6 +180,7 @@ export function SchedulesPage({
   const [date, setDate] = useState(dayKey(new Date()));
   const [time, setTime] = useState('19:00');
   const [notes, setNotes] = useState('');
+  const [selectedTemplateId, setSelectedTemplateId] = useState('');
   const [selectedRole, setSelectedRole] = useState(instrumentRoles[0]);
   const [selectedMemberId, setSelectedMemberId] = useState('');
   const [isLoading, setIsLoading] = useState(true);
@@ -185,6 +193,14 @@ export function SchedulesPage({
   const leader = isLeader(role);
   const today = dayKey(new Date());
   const selectedPlan = plans.find((plan) => plan.id === selectedPlanId) ?? null;
+  const roleOptions = useMemo(
+    () => [...new Set([
+      ...instrumentRoles,
+      ...customRoles,
+      ...assignments.map((assignment) => assignment.role).filter(Boolean),
+    ])],
+    [assignments, customRoles],
+  );
 
   const reload = useCallback(() => setRefreshToken((value) => value + 1), []);
 
@@ -194,15 +210,52 @@ export function SchedulesPage({
     setError('');
 
     async function loadSchedules() {
-      const [plansSnapshot, assignmentsSnapshot, membersSnapshot, unavailableSnapshot] =
+      const [
+        plansSnapshot,
+        assignmentsSnapshot,
+        membersSnapshot,
+        unavailableSnapshot,
+        rolesSnapshot,
+        templatesSnapshot,
+      ] =
         await Promise.all([
           getDocs(collection(db, 'churches', churchId, 'servicePlans')),
           getDocs(collection(db, 'churches', churchId, 'schedules')),
           getDocs(collection(db, 'churches', churchId, 'members')),
           getDocs(collection(db, 'churches', churchId, 'unavailabilities')),
+          getDocs(collection(db, 'churches', churchId, 'roles')),
+          getDocs(collection(db, 'churches', churchId, 'templates')),
         ]);
       if (cancelled) return;
 
+      setCustomRoles(rolesSnapshot.docs.flatMap((snapshot) => {
+        const name = snapshot.data().name;
+        return typeof name === 'string' && name.trim() && !instrumentRoles.includes(name)
+          ? [name.trim()]
+          : [];
+      }));
+      setTemplates(templatesSnapshot.docs.map((snapshot) => {
+        const data = snapshot.data();
+        return {
+          id: snapshot.id,
+          title: typeof data.title === 'string' ? data.title : 'Modelo sem título',
+          items: Array.isArray(data.items)
+            ? data.items.flatMap((item) => {
+                if (typeof item !== 'object' || item === null) return [];
+                const templateItem = item as Record<string, unknown>;
+                if (typeof templateItem.title !== 'string' || !templateItem.title.trim()) return [];
+                return [{
+                  kind: templateItem.kind === 'song' ? 'song' as const : 'moment' as const,
+                  title: templateItem.title,
+                  duration:
+                    typeof templateItem.duration === 'number' && templateItem.duration > 0
+                      ? templateItem.duration
+                      : 5,
+                }];
+              })
+            : [],
+        };
+      }));
       setPlans(
         plansSnapshot.docs
           .map((snapshot) => {
@@ -338,18 +391,46 @@ export function SchedulesPage({
     setIsSaving(true);
     setError('');
     try {
-      await addDoc(collection(db, 'churches', churchId, 'servicePlans'), {
+      const template = templates.find((item) => item.id === selectedTemplateId);
+      const planRef = doc(collection(db, 'churches', churchId, 'servicePlans'));
+      const batch = writeBatch(db);
+      const songsCount = template?.items.filter((item) => item.kind === 'song').length ?? 0;
+      batch.set(planRef, {
         titulo: title.trim(),
         data: date,
         horario: time,
         observacoes: notes.trim(),
         createdBy: user.uid,
         createdAt: serverTimestamp(),
-        songsCount: 0,
+        songsCount,
       });
+      template?.items.forEach((item, index) => {
+        const setlistRef = doc(
+          collection(db, 'churches', churchId, 'servicePlans', planRef.id, 'setlist'),
+        );
+        batch.set(setlistRef, {
+          kind: item.kind,
+          songId: '',
+          title: item.title,
+          artist: '',
+          originalKey: '',
+          targetKey: '',
+          chordPro: '',
+          bpm: null,
+          youtubeUrl: '',
+          spotifyUrl: '',
+          duration: item.duration,
+          technicalNotes: { band: '', audio: '', media: '' },
+          order: index,
+          createdBy: user.uid,
+          createdAt: serverTimestamp(),
+        });
+      });
+      await batch.commit();
       setCreateOpen(false);
       setTitle('');
       setNotes('');
+      setSelectedTemplateId('');
       reload();
     } catch (saveError) {
       setError(errorText(saveError));
@@ -734,6 +815,14 @@ export function SchedulesPage({
                   <label>Data<input type="date" required min={today} value={date} onChange={(event) => setDate(event.target.value)} /></label>
                   <label>Horário<input type="time" required value={time} onChange={(event) => setTime(event.target.value)} /></label>
                 </div>
+                {templates.length > 0 && (
+                  <label>Modelo de roteiro
+                    <select value={selectedTemplateId} onChange={(event) => setSelectedTemplateId(event.target.value)}>
+                      <option value="">Sem modelo</option>
+                      {templates.map((template) => <option value={template.id} key={template.id}>{template.title}</option>)}
+                    </select>
+                  </label>
+                )}
                 <label>Observações<textarea rows={4} maxLength={1500} value={notes} onChange={(event) => setNotes(event.target.value)} /></label>
                 {error && <p className="form-message" role="alert">{error}</p>}
                 <button className="primary-button auth-submit" disabled={isSaving}>{isSaving ? 'Salvando…' : 'Criar escala'}</button>
@@ -757,7 +846,7 @@ export function SchedulesPage({
                 )}
               </div>
               <div className="schedule-assignment-list">
-                {instrumentRoles.map((instrumentRole) => {
+                {roleOptions.map((instrumentRole) => {
                   const roleAssignments = selectedAssignments.filter(
                     (assignment) => assignment.role === instrumentRole,
                   );
@@ -812,7 +901,7 @@ export function SchedulesPage({
               <form className="auth-form ministry-form" onSubmit={(event) => void handleAssign(event)}>
                 <label>Função
                   <select value={selectedRole} onChange={(event) => setSelectedRole(event.target.value)}>
-                    {instrumentRoles.map((instrumentRole) => <option key={instrumentRole}>{instrumentRole}</option>)}
+                    {roleOptions.map((instrumentRole) => <option key={instrumentRole}>{instrumentRole}</option>)}
                   </select>
                 </label>
                 <label>Integrante
