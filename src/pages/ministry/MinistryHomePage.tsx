@@ -249,10 +249,11 @@ export function MinistryHomePage({
     async function loadDashboard() {
       const metricResults = await Promise.all(
         ministries.map(async (ministry) => {
-          const [churchSnapshot, plansSnapshot, repertoireSnapshot, memberSnapshot] =
+          const [churchSnapshot, plansSnapshot, songsSnapshot, repertoireSnapshot, memberSnapshot] =
             await Promise.all([
               getDoc(doc(db, 'churches', ministry.id)),
               getDocs(collection(db, 'churches', ministry.id, 'servicePlans')),
+              getDocs(collection(db, 'churches', ministry.id, 'songs')),
               getDocs(collection(db, 'churches', ministry.id, 'repertoire')),
               getDocs(collection(db, 'churches', ministry.id, 'members')),
             ]);
@@ -268,7 +269,9 @@ export function MinistryHomePage({
             ministry.id,
             {
               schedules: scheduleCount,
-              songs: repertoireSnapshot.size,
+              songs:
+                songsSnapshot.docs.filter((song) => song.data().active !== false).length ||
+                repertoireSnapshot.size,
               members:
                 memberSnapshot.size ||
                 (Array.isArray(churchMembers) ? churchMembers.length : 0),

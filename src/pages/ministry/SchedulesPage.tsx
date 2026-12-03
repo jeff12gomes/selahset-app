@@ -24,6 +24,7 @@ import {
 import type { User } from 'firebase/auth';
 import { db } from '../../lib/firebase';
 import type { MinistryMembership } from '../../contexts/AuthContext';
+import { ServicePlanDetailPage } from './ServicePlanDetailPage';
 
 const instrumentRoles = [
   'Ministro',
@@ -768,6 +769,15 @@ export function SchedulesPage({ churchId, role, user, onOpenOverview }: Schedule
                   );
                 })}
               </div>
+              <ServicePlanDetailPage
+                churchId={churchId}
+                planId={selectedPlan.id}
+                planTitle={selectedPlan.title}
+                planTime={selectedPlan.time}
+                canManage={leader}
+                user={user}
+                onSongsChanged={reload}
+              />
               <div className="schedule-detail-footer">
                 <button className="outline-button" onClick={() => void copyPlan(selectedPlan)}>
                   <Copy size={14} /> Copiar Escala para WhatsApp

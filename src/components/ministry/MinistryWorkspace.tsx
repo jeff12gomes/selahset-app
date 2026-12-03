@@ -15,6 +15,7 @@ import {
 import { SelahSetLogo } from '../brand/SelahSetLogo';
 import { useAuth, type UserProfile } from '../../contexts/AuthContext';
 import { MinistryHomePage } from '../../pages/ministry/MinistryHomePage';
+import { RepertoirePage } from '../../pages/ministry/RepertoirePage';
 import { ScheduleOverviewPage } from '../../pages/ministry/ScheduleOverviewPage';
 import { SchedulesPage } from '../../pages/ministry/SchedulesPage';
 import { UnavailabilityPage } from '../../pages/ministry/UnavailabilityPage';
@@ -429,6 +430,12 @@ export function MinistryWorkspace({ mode = 'ministry', profile, onOpenLibrary }:
             <ScheduleOverviewPage
               churchId={selectedMinistry.id}
               onBack={() => setActivePage('schedules')}
+            />
+          ) : activePage === 'repertoire' ? (
+            <RepertoirePage
+              churchId={selectedMinistry.id}
+              role={selectedMinistry.role ?? profile.churchRole}
+              user={user!}
             />
           ) : (
             <section className="ministry-module-placeholder">
