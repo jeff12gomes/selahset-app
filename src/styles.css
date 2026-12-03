@@ -3,7 +3,7 @@
 @tailwind utilities;
 
 :root {
-  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-family: 'Roboto Condensed', sans-serif;
   color: #202b2a;
   background: #f7f8f6;
   font-synthesis: none;
@@ -59,7 +59,7 @@
 }
 
 * { box-sizing: border-box; }
-body { margin: 0; min-width: 320px; background: var(--page); color: var(--ink); }
+body { margin: 0; min-width: 320px; background: var(--page); color: var(--ink); font-family: 'Roboto Condensed', sans-serif; }
 button, input, select { font: inherit; }
 button { color: inherit; }
 button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid color-mix(in srgb, var(--accent) 45%, transparent); outline-offset: 2px; }
@@ -70,7 +70,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 .brand-mark-bg { fill: #456b5c; }
 .brand-note { fill: #f7f8f6; }
 .brand-pause { stroke: #e9c69c; stroke-width: 2; stroke-linecap: round; }
-.brand-wordmark { font-family: Georgia, "Times New Roman", serif; font-size: 24px; letter-spacing: -.9px; font-weight: 700; }
+.brand-wordmark { font-size: 24px; letter-spacing: -.9px; font-weight: 700; }
 .brand-wordmark span { color: var(--accent); font-style: italic; font-weight: 500; }
 .brand-lockup--compact { gap: 8px; }
 .brand-lockup--compact .brand-mark { width: 34px; height: 34px; }
@@ -120,7 +120,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 .welcome-strip { min-height: 167px; overflow: hidden; position: relative; display: flex; align-items: center; justify-content: space-between; padding: 31px 37px; border: 1px solid color-mix(in srgb, var(--accent) 11%, var(--line)); border-radius: 13px; background: linear-gradient(110deg, var(--surface) 0%, var(--accent-wash) 100%); }
 .welcome-copy { position: relative; z-index: 1; }
 .welcome-copy .eyebrow { display: flex; align-items: center; gap: 7px; color: var(--accent); }
-.welcome-copy h1 { margin: 13px 0 7px; font-family: Georgia, "Times New Roman", serif; font-size: clamp(24px, 3vw, 34px); font-weight: 500; letter-spacing: -.9px; }
+.welcome-copy h1 { margin: 13px 0 7px; font-size: clamp(24px, 3vw, 34px); font-weight: 500; letter-spacing: -.9px; }
 .welcome-copy h1 span { color: var(--accent); font-style: italic; }
 .welcome-copy p { margin: 0; color: var(--muted-strong); font-size: 12px; }
 .welcome-art { width: 195px; align-self: stretch; position: absolute; right: 12px; top: 0; bottom: 0; opacity: .74; }
@@ -135,10 +135,10 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 .collection-heading { display: flex; justify-content: space-between; align-items: flex-end; margin: 37px 0 19px; }
 .collection-eyebrow { display: flex; align-items: center; gap: 9px; }
 .heading-rule { display: inline-block; width: 19px; height: 1px; background: var(--highlight); }
-.collection-heading h2 { margin: 10px 0 5px; font-family: Georgia, "Times New Roman", serif; font-size: 27px; letter-spacing: -.6px; font-weight: 500; }
+.collection-heading h2 { margin: 10px 0 5px; font-size: 27px; letter-spacing: -.6px; font-weight: 500; }
 .collection-heading p { margin: 0; color: var(--muted); font-size: 11px; }
 .collection-total { display: flex; align-items: baseline; gap: 7px; margin-bottom: 4px; color: var(--muted); font-size: 10px; }
-.collection-total strong { color: var(--accent); font-family: Georgia, serif; font-size: 27px; font-weight: 500; letter-spacing: -.5px; }
+.collection-total strong { color: var(--accent); font-size: 27px; font-weight: 500; letter-spacing: -.5px; }
 
 .library-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 23px 0 11px; }
 .search-field { min-width: 150px; height: 42px; flex: 1; display: flex; align-items: center; gap: 10px; padding: 0 11px 0 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--muted); }
@@ -171,11 +171,11 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 .hymn-card { min-width: 0; min-height: 153px; display: flex; flex-direction: column; padding: 14px 15px 12px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); cursor: pointer; transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease; }
 .hymn-card:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--accent) 35%, var(--line)); box-shadow: 0 9px 24px rgba(28, 54, 41, .07); }
 .hymn-card-top { display: flex; justify-content: space-between; align-items: center; }
-.hymn-number { color: var(--accent); font-family: Georgia, "Times New Roman", serif; font-size: 13px; font-weight: 600; letter-spacing: .3px; }
+.hymn-number { color: var(--accent); font-size: 13px; font-weight: 600; letter-spacing: .3px; }
 .favorite-button { width: 29px; height: 29px; flex: none; display: grid; place-items: center; border: 0; border-radius: 50%; background: transparent; color: #a8b0aa; cursor: pointer; transition: background .18s, color .18s; }
 .favorite-button:hover { background: var(--accent-wash); color: var(--accent); }
 .favorite-button.is-favorite { color: #b57d67; }
-.hymn-card h3 { overflow: hidden; margin: 9px 0 3px; color: var(--ink); font-family: Georgia, "Times New Roman", serif; font-size: 16px; font-weight: 500; letter-spacing: -.15px; text-overflow: ellipsis; white-space: nowrap; }
+.hymn-card h3 { overflow: hidden; margin: 9px 0 3px; color: var(--ink); font-size: 16px; font-weight: 500; letter-spacing: -.15px; text-overflow: ellipsis; white-space: nowrap; }
 .hymn-author { overflow: hidden; margin: 0; color: var(--muted); font-size: 9px; text-overflow: ellipsis; white-space: nowrap; }
 .hymn-card-footer { display: flex; align-items: center; gap: 7px; margin-top: auto; padding-top: 12px; }
 .hymn-section-tag { padding: 4px 7px; border-radius: 4px; background: var(--accent-wash); color: var(--accent-strong); font-size: 8px; font-weight: 650; }
@@ -185,7 +185,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 .hymn-card:hover .hymn-arrow { opacity: 1; transform: translateX(2px); }
 .empty-state { min-height: 290px; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; }
 .empty-icon { width: 48px; height: 48px; display: grid; place-items: center; border-radius: 50%; background: var(--accent-wash); color: var(--accent); }
-.empty-state h3 { margin: 16px 0 6px; font-family: Georgia, serif; font-size: 19px; font-weight: 500; }
+.empty-state h3 { margin: 16px 0 6px; font-size: 19px; font-weight: 500; }
 .empty-state p { margin: 0 0 15px; color: var(--muted); font-size: 11px; }
 .page-footer { display: flex; justify-content: space-between; padding: 18px 1px 5px; color: var(--muted); font-size: 9px; }
 
@@ -199,7 +199,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 .onboarding-symbol { margin-bottom: 25px; }
 .onboarding-symbol .brand-mark { width: 50px; height: 50px; }
 .onboarding-dialog > .eyebrow { color: var(--accent); }
-.onboarding-dialog h2 { margin: 14px 0 10px; font-family: Georgia, serif; font-size: 31px; font-weight: 500; letter-spacing: -.8px; }
+.onboarding-dialog h2 { margin: 14px 0 10px; font-size: 31px; font-weight: 500; letter-spacing: -.8px; }
 .onboarding-dialog h2 span { color: var(--accent); font-style: italic; }
 .onboarding-dialog > p { max-width: 325px; margin: 0 auto; color: var(--muted-strong); font-size: 12px; line-height: 1.7; }
 .onboarding-features { display: flex; justify-content: center; gap: 14px; flex-wrap: wrap; margin: 23px 0; color: var(--muted-strong); font-size: 9px; }
@@ -214,7 +214,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 .auth-dialog { max-width: 430px; padding: 34px; }
 .auth-dialog > .brand-lockup { margin-bottom: 28px; }
 .dialog-heading .eyebrow { color: var(--accent); }
-.dialog-heading h2 { margin: 10px 0 5px; font-family: Georgia, serif; font-size: 26px; font-weight: 500; }
+.dialog-heading h2 { margin: 10px 0 5px; font-size: 26px; font-weight: 500; }
 .dialog-heading p { margin: 0; color: var(--muted); font-size: 11px; }
 .auth-form { display: grid; gap: 15px; margin-top: 24px; }
 .auth-form label { display: grid; gap: 7px; color: var(--muted-strong); font-size: 10px; font-weight: 600; }
@@ -235,7 +235,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 .ministry-content { min-height: calc(100vh - 75px); display: grid; place-items: center; padding: 28px 20px; }
 .ministry-card { width: min(100%, 520px); padding: 38px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); box-shadow: var(--shadow); }
 .ministry-card > .eyebrow { color: var(--accent); }
-.ministry-card h1 { margin: 13px 0 8px; font-family: Georgia, serif; font-size: clamp(25px, 5vw, 32px); font-weight: 500; letter-spacing: -.6px; }
+.ministry-card h1 { margin: 13px 0 8px; font-size: clamp(25px, 5vw, 32px); font-weight: 500; letter-spacing: -.6px; }
 .ministry-card > p { margin: 0; color: var(--muted-strong); font-size: 12px; line-height: 1.65; }
 .ministry-options { display: grid; gap: 11px; margin-top: 27px; }
 .ministry-option { width: 100%; display: flex; align-items: center; gap: 12px; padding: 15px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); color: var(--ink); text-align: left; cursor: pointer; }
@@ -292,14 +292,14 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 .ministry-home { display: grid; gap: 28px; }
 .ministry-page-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; }
 .ministry-page-heading .eyebrow, .ministry-module-placeholder .eyebrow { color: var(--accent); }
-.ministry-page-heading h1 { margin: 8px 0 4px; font-family: Georgia, "Times New Roman", serif; font-size: 31px; font-weight: 500; letter-spacing: -.7px; }
+.ministry-page-heading h1 { margin: 8px 0 4px; font-size: 31px; font-weight: 500; letter-spacing: -.7px; }
 .ministry-page-heading p { margin: 0; color: var(--muted); font-size: 11px; }
 .today-label { display: flex; align-items: center; gap: 7px; color: var(--muted-strong); font-size: 10px; text-transform: capitalize; }
 .today-label svg { color: var(--accent); }
 .ministry-section { display: grid; gap: 13px; scroll-margin-top: 18px; }
 .ministry-section-heading { display: flex; align-items: center; gap: 16px; }
 .ministry-section-heading > div { flex: 1; }
-.ministry-section-heading h2 { margin: 0 0 4px; font-family: Georgia, "Times New Roman", serif; font-size: 18px; font-weight: 500; letter-spacing: -.2px; }
+.ministry-section-heading h2 { margin: 0 0 4px; font-size: 18px; font-weight: 500; letter-spacing: -.2px; }
 .ministry-section-heading p { margin: 0; color: var(--muted); font-size: 10px; }
 .ministry-section-heading .outline-button { height: 34px; font-size: 9px; }
 .dashboard-ministry-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(235px, 1fr)); gap: 11px; }
@@ -322,7 +322,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 .dashboard-alert-card .dashboard-action-icon { background: color-mix(in srgb, #c98559 13%, var(--surface)); color: #b9784a; }
 .dashboard-action-copy { min-width: 0; display: grid; gap: 4px; }
 .dashboard-action-copy small { color: var(--muted); font-size: 7px; font-weight: 750; letter-spacing: 1px; }
-.dashboard-action-copy > strong { font-family: Georgia, serif; font-size: 25px; font-weight: 500; letter-spacing: .3px; }
+.dashboard-action-copy > strong { font-size: 25px; font-weight: 500; letter-spacing: .3px; }
 .dashboard-action-copy > span { overflow: hidden; color: var(--muted-strong); font-size: 9px; text-overflow: ellipsis; white-space: nowrap; }
 .dashboard-action-copy .dashboard-invite-code { color: var(--accent-strong); font-family: inherit; font-size: 17px; font-weight: 750; letter-spacing: 1.6px; }
 .copy-invite-button { width: 34px; height: 34px; flex: none; margin-left: auto; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 7px; background: var(--surface); color: var(--accent); cursor: pointer; }
@@ -340,7 +340,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 .upcoming-schedule { min-height: 70px; display: flex; align-items: center; gap: 13px; padding: 10px 14px; border-bottom: 1px solid var(--line); }
 .upcoming-schedule:last-child { border-bottom: 0; }
 .schedule-date-badge { width: 40px; height: 43px; flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; border-radius: 7px; background: var(--accent-wash); color: var(--accent-strong); }
-.schedule-date-badge strong { font-family: Georgia, serif; font-size: 18px; font-weight: 500; line-height: 1; }
+.schedule-date-badge strong { font-size: 18px; font-weight: 500; line-height: 1; }
 .schedule-date-badge span { font-size: 8px; text-transform: uppercase; }
 .upcoming-schedule-info { min-width: 0; flex: 1; display: grid; gap: 5px; }
 .upcoming-schedule-info strong { overflow: hidden; font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
@@ -369,12 +369,12 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 .ministry-error span { flex: 1; }
 .ministry-module-placeholder { min-height: 440px; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; padding: clamp(24px, 5vw, 60px); border: 1px solid var(--line); border-radius: 12px; background: linear-gradient(125deg, var(--surface), var(--accent-wash)); }
 .ministry-module-icon { width: 48px; height: 48px; display: grid; place-items: center; margin-bottom: 23px; border-radius: 12px; background: var(--accent-soft); color: var(--accent); }
-.ministry-module-placeholder h1 { margin: 10px 0; font-family: Georgia, serif; font-size: 32px; font-weight: 500; }
+.ministry-module-placeholder h1 { margin: 10px 0; font-size: 32px; font-weight: 500; }
 .ministry-module-placeholder p { max-width: 410px; margin: 0 0 22px; color: var(--muted-strong); font-size: 11px; line-height: 1.7; }
 .ministry-modal-backdrop { z-index: 20; }
 .ministry-modal { max-width: 560px; padding: 32px; }
 .ministry-modal > .eyebrow, .metronome-dialog > .eyebrow { color: var(--accent); }
-.ministry-modal h2, .metronome-dialog h2 { margin: 10px 0 18px; font-family: Georgia, serif; font-size: 24px; font-weight: 500; }
+.ministry-modal h2, .metronome-dialog h2 { margin: 10px 0 18px; font-size: 24px; font-weight: 500; }
 .ministry-modal > p { color: var(--muted-strong); font-size: 11px; line-height: 1.65; }
 .availability-list { max-height: 55vh; display: grid; gap: 0; overflow-y: auto; }
 .availability-list article { min-height: 58px; display: flex; align-items: center; gap: 11px; padding: 10px 0; border-bottom: 1px solid var(--line); }
@@ -387,7 +387,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 .announcement-pin-toggle { display: flex !important; grid-template-columns: auto 1fr !important; align-items: center; justify-content: flex-start; gap: 8px !important; }
 .announcement-pin-toggle input { width: 15px; height: 15px; }
 .metronome-dialog { max-width: 370px; padding: 34px; text-align: center; }
-.metronome-bpm { display: block; color: var(--accent-strong); font-family: Georgia, serif; font-size: 56px; line-height: 1.1; }
+.metronome-bpm { display: block; color: var(--accent-strong); font-size: 56px; line-height: 1.1; }
 .metronome-bpm small { font-family: inherit; font-size: 15px; }
 .metronome-slider { display: grid; gap: 4px; margin: 23px 0; }
 .metronome-slider input { width: 100%; accent-color: var(--accent); }
@@ -403,7 +403,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 .schedules-page, .unavailability-page, .schedule-overview-page { display: grid; gap: 23px; }
 .schedules-page-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; }
 .schedules-page-heading .eyebrow { color: var(--accent); }
-.schedules-page-heading h1 { margin: 8px 0 4px; font-family: Georgia, "Times New Roman", serif; font-size: 30px; font-weight: 500; letter-spacing: -.6px; }
+.schedules-page-heading h1 { margin: 8px 0 4px; font-size: 30px; font-weight: 500; letter-spacing: -.6px; }
 .schedules-page-heading p { margin: 0; color: var(--muted); font-size: 10px; }
 .schedules-page-heading .primary-button { min-width: 103px; }
 .schedule-tabs { width: fit-content; display: flex; align-items: center; gap: 4px; padding: 4px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-soft); }
@@ -422,7 +422,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 .service-plan-card:focus-visible { outline: 3px solid color-mix(in srgb, var(--accent) 45%, transparent); outline-offset: 2px; }
 .service-plan-main { min-width: 0; flex: 1; }
 .service-plan-time { display: inline-flex; align-items: center; gap: 5px; color: var(--accent); font-size: 9px; font-weight: 650; }
-.service-plan-main h2 { overflow: hidden; margin: 7px 0 10px; font-family: Georgia, "Times New Roman", serif; font-size: 17px; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+.service-plan-main h2 { overflow: hidden; margin: 7px 0 10px; font-size: 17px; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
 .schedule-role-avatars { min-height: 28px; display: flex; align-items: center; }
 .schedule-role-avatar, .schedule-avatar-overflow { width: 27px; height: 27px; display: grid; place-items: center; margin-left: -5px; border: 2px solid var(--surface); border-radius: 50%; background: var(--accent-soft); color: var(--accent-strong); font-size: 7px; font-weight: 700; }
 .schedule-role-avatar:first-child { margin-left: 0; }
@@ -448,7 +448,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 .schedule-decline-form button { min-height: 27px; display: grid; place-items: center; padding: 0 7px; border: 1px solid var(--line); border-radius: 5px; background: var(--surface); color: var(--muted-strong); font-size: 8px; cursor: pointer; }
 .schedules-empty-state { min-height: 290px; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 30px; border: 1px dashed var(--line); border-radius: 10px; background: var(--surface); text-align: center; }
 .schedules-empty-state > span { width: 47px; height: 47px; display: grid; place-items: center; border-radius: 50%; background: var(--accent-wash); color: var(--accent); }
-.schedules-empty-state h2 { margin: 14px 0 6px; font-family: Georgia, serif; font-size: 18px; font-weight: 500; }
+.schedules-empty-state h2 { margin: 14px 0 6px; font-size: 18px; font-weight: 500; }
 .schedules-empty-state p { max-width: 350px; margin: 0 0 16px; color: var(--muted); font-size: 10px; line-height: 1.6; }
 .schedule-copy-toast { position: fixed; z-index: 31; right: 24px; bottom: 24px; max-width: min(390px, calc(100vw - 32px)); padding: 12px 16px; border-radius: 7px; background: var(--accent-strong); color: var(--surface); box-shadow: var(--shadow); font-size: 10px; }
 .schedule-detail-modal { width: min(100%, 700px); max-height: min(88svh, 850px); overflow-y: auto; }
@@ -485,7 +485,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 .schedule-overview-page > .schedules-page-heading .outline-button { height: 36px; font-size: 9px; }
 .schedule-overview-card { overflow: hidden; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
 .schedule-overview-heading { min-height: 72px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 13px 17px; border-bottom: 1px solid var(--line); }
-.schedule-overview-heading h2 { margin: 0 0 4px; font-family: Georgia, serif; font-size: 18px; font-weight: 500; text-transform: capitalize; }
+.schedule-overview-heading h2 { margin: 0 0 4px; font-size: 18px; font-weight: 500; text-transform: capitalize; }
 .schedule-overview-heading > div:first-child > span { color: var(--muted); font-size: 8px; }
 .calendar-month-controls { display: flex; align-items: center; gap: 7px; }
 .calendar-month-controls .icon-button { width: 31px; height: 31px; }
@@ -514,7 +514,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 .legend-blocked { background: #bd6a4e; }
 .unavailability-calendar-card { padding: 20px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
 .unavailability-calendar-heading { display: flex; align-items: center; justify-content: space-between; gap: 15px; }
-.unavailability-calendar-heading h2 { margin: 0 0 5px; font-family: Georgia, serif; font-size: 18px; font-weight: 500; }
+.unavailability-calendar-heading h2 { margin: 0 0 5px; font-size: 18px; font-weight: 500; }
 .unavailability-calendar-heading p { margin: 0; color: var(--muted); font-size: 9px; }
 .unavailability-preferences { display: grid; grid-template-columns: minmax(130px, 190px) minmax(160px, 1fr) auto; align-items: end; gap: 12px; margin: 19px 0 16px; }
 .unavailability-preferences label { display: grid; gap: 5px; color: var(--muted-strong); font-size: 8px; }
@@ -557,7 +557,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 .hymn-detail-heading { padding: 27px 42px 23px; border-bottom: 1px solid var(--line); background: linear-gradient(120deg, var(--surface) 50%, var(--accent-wash)); }
 .detail-number { font-family: inherit; font-size: 9px; letter-spacing: 1px; }
 .detail-number span { color: var(--muted); }
-.hymn-detail-heading h2 { margin: 11px 0 5px; font-family: Georgia, serif; font-size: 30px; font-weight: 500; letter-spacing: -.6px; }
+.hymn-detail-heading h2 { margin: 11px 0 5px; font-size: 30px; font-weight: 500; letter-spacing: -.6px; }
 .hymn-detail-heading > p { margin: 0; color: var(--muted); font-size: 10px; }
 .hymn-meta { display: flex; flex-wrap: wrap; gap: 17px; margin-top: 17px; color: var(--muted-strong); font-size: 9px; }
 .hymn-meta span { display: inline-flex; align-items: center; gap: 6px; }
@@ -567,7 +567,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 .lyric-block + .lyric-block { padding-top: 20px; border-top: 1px solid var(--line); }
 .lyric-type { padding-top: 5px; color: var(--muted); font-size: 8px; font-weight: 700; letter-spacing: .9px; }
 .lyric-block:has(.lyric-type:first-child) .lyric-type { color: var(--accent); }
-.lyric-lines p { margin: 0 0 5px; color: var(--ink); font-family: Georgia, serif; font-size: 14px; line-height: 1.7; }
+.lyric-lines p { margin: 0 0 5px; color: var(--ink); font-size: 14px; line-height: 1.7; }
 .hymn-dialog-footer { min-height: 45px; display: flex; justify-content: space-between; align-items: center; padding: 0 24px; border-top: 1px solid var(--line); color: var(--muted); font-size: 9px; }
 .hymn-dialog-footer span:first-child { display: inline-flex; align-items: center; gap: 6px; }
 
@@ -741,7 +741,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 .repertoire-song-icon { width: 35px; height: 35px; flex: none; display: grid; place-items: center; border-radius: 8px; background: var(--accent-wash); color: var(--accent); }
 .repertoire-song-copy { min-width: 0; flex: 1; display: grid; gap: 4px; }
 .repertoire-song-copy strong, .repertoire-song-copy small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.repertoire-song-copy strong { font-family: Georgia, serif; font-size: 13px; font-weight: 550; }
+.repertoire-song-copy strong { font-size: 13px; font-weight: 550; }
 .repertoire-song-copy small { color: var(--muted); font-size: 8px; }
 .repertoire-classification { width: fit-content; max-width: 100%; overflow: hidden; padding: 3px 6px; border-radius: 4px; background: var(--accent-wash); color: var(--accent-strong); font-size: 7px; text-overflow: ellipsis; white-space: nowrap; }
 .repertoire-key-badge { min-width: 29px; padding: 5px 7px; border-radius: 5px; background: var(--surface-soft); color: var(--accent-strong); text-align: center; font-size: 9px; font-weight: 700; }
@@ -749,7 +749,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 .repertoire-resource-icons svg { color: var(--accent); }
 .repertoire-empty-state { min-height: 290px; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 30px; border: 1px dashed var(--line); border-radius: 10px; background: var(--surface); text-align: center; }
 .repertoire-empty-state > span { width: 47px; height: 47px; display: grid; place-items: center; border-radius: 50%; background: var(--accent-wash); color: var(--accent); }
-.repertoire-empty-state h2 { margin: 14px 0 6px; font-family: Georgia, serif; font-size: 18px; font-weight: 500; }
+.repertoire-empty-state h2 { margin: 14px 0 6px; font-size: 18px; font-weight: 500; }
 .repertoire-empty-state p, .repertoire-empty-inline { color: var(--muted); font-size: 9px; line-height: 1.6; }
 .repertoire-empty-state .primary-button { margin-top: 9px; }
 .classification-card-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(155px, 1fr)); gap: 10px; }
@@ -787,7 +787,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 .repertoire-song-form h3 { margin-bottom: 1px; }
 .repertoire-song-form label { display: grid; gap: 5px; }
 .repertoire-song-form input, .repertoire-song-form select { width: 100%; height: 36px; padding: 0 9px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--ink); font-size: 9px; }
-.repertoire-song-form textarea { width: 100%; min-height: 110px; resize: vertical; padding: 9px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--ink); font: 9px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; }
+.repertoire-song-form textarea { width: 100%; min-height: 110px; resize: vertical; padding: 9px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--ink); font: inherit; font-size: 9px; line-height: 1.5; }
 .repertoire-form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
 .chordpro-preview { max-height: 185px; overflow: auto; padding: 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface-soft); }
 .chordpro-preview > strong { display: block; margin-bottom: 8px; color: var(--muted); font-size: 8px; }
@@ -802,7 +802,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 .repertoire-detail-toolbar { display: flex; align-items: center; justify-content: space-between; padding: 15px 20px; border-bottom: 1px solid var(--line); }
 .repertoire-detail-toolbar .icon-button { width: 30px; height: 30px; }
 .repertoire-detail-heading { padding: 22px 24px 12px; }
-.repertoire-detail-heading h2 { margin: 0 0 5px; font-family: Georgia, serif; font-size: 25px; font-weight: 500; }
+.repertoire-detail-heading h2 { margin: 0 0 5px; font-size: 25px; font-weight: 500; }
 .repertoire-detail-heading p { margin: 0; color: var(--muted); font-size: 9px; }
 .repertoire-song-meta { display: flex; gap: 12px; margin-top: 12px; color: var(--muted-strong); font-size: 8px; }
 .repertoire-song-meta > span { display: inline-flex; align-items: center; gap: 5px; }
@@ -876,7 +876,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 .stage-mode-content { width: min(100%, 1100px); overflow: auto; justify-self: center; padding: clamp(24px, 7vw, 75px); }
 .stage-song-heading { margin-bottom: 33px; }
 .stage-song-heading > span { color: #aaa; font-size: 10px; }
-.stage-song-heading h1 { margin: 10px 0 13px; color: #fff; font-family: Georgia, serif; font-size: clamp(28px, 5vw, 54px); font-weight: 500; }
+.stage-song-heading h1 { margin: 10px 0 13px; color: #fff; font-size: clamp(28px, 5vw, 54px); font-weight: 500; }
 .stage-song-meta { display: flex; flex-wrap: wrap; gap: 9px; }
 .stage-song-meta span { padding: 6px 9px; border: 1px solid #333; border-radius: 5px; color: #ddd; font-size: 9px; }
 .stage-lyrics { color: #fff; font-size: clamp(16px, 2.4vw, 24px); line-height: 2; }
@@ -936,7 +936,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 .messages-page { height: calc(100svh - 159px); min-height: 420px; display: flex; flex-direction: column; gap: 14px; }
 .messages-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; }
 .messages-heading .eyebrow { color: var(--accent); }
-.messages-heading h1 { margin: 7px 0 4px; font-family: Georgia, "Times New Roman", serif; font-size: 29px; font-weight: 500; letter-spacing: -.5px; }
+.messages-heading h1 { margin: 7px 0 4px; font-size: 29px; font-weight: 500; letter-spacing: -.5px; }
 .messages-heading p { margin: 0; color: var(--muted); font-size: 9px; }
 .messages-heading p span { padding: 0 4px; color: var(--accent); }
 .messages-filter { display: flex; align-items: center; gap: 4px; padding: 4px; border: 1px solid var(--line); border-radius: 7px; background: var(--surface-soft); }
@@ -979,7 +979,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 .message-row.own .message-attachment-copy small, .message-row.own .message-attachment-copy > span, .message-row.own .message-attachment-card > svg { color: inherit; opacity: .75; }
 .messages-empty-state { min-height: 250px; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 22px; text-align: center; }
 .messages-empty-icon { width: 47px; height: 47px; display: grid; place-items: center; border-radius: 50%; background: var(--accent-wash); color: var(--accent); }
-.messages-empty-state h2 { margin: 13px 0 5px; font-family: Georgia, serif; font-size: 17px; font-weight: 500; }
+.messages-empty-state h2 { margin: 13px 0 5px; font-size: 17px; font-weight: 500; }
 .messages-empty-state p { margin: 0; color: var(--muted); font-size: 9px; }
 .messages-composer { min-height: 67px; position: relative; display: grid; grid-template-columns: 35px minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 11px 14px 18px; border-top: 1px solid var(--line); background: var(--surface); }
 .message-attach-button { width: 34px; height: 34px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 50%; background: var(--surface); color: var(--accent); cursor: pointer; }
@@ -996,7 +996,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 .message-attachment-draft small { min-width: 0; overflow: hidden; flex: 1; color: var(--muted); font-size: 6px; text-overflow: ellipsis; white-space: nowrap; }
 .message-attachment-draft button { width: 22px; height: 22px; display: grid; place-items: center; border: 0; border-radius: 4px; background: transparent; color: var(--muted); cursor: pointer; }
 .message-picker-modal { width: min(560px, 100%); max-height: min(88svh, 760px); display: flex; flex-direction: column; overflow: hidden; padding: 30px; }
-.message-picker-modal h2 { margin: 9px 0 13px; font-family: Georgia, serif; font-size: 22px; font-weight: 500; }
+.message-picker-modal h2 { margin: 9px 0 13px; font-size: 22px; font-weight: 500; }
 .message-picker-tabs { display: flex; gap: 5px; margin-bottom: 10px; }
 .message-picker-tabs button { min-height: 31px; display: inline-flex; align-items: center; gap: 5px; padding: 0 8px; border: 1px solid var(--line); border-radius: 5px; background: var(--surface); color: var(--muted); font-size: 7px; cursor: pointer; }
 .message-picker-tabs button.active { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); background: var(--accent-wash); color: var(--accent-strong); }
@@ -1013,7 +1013,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 .message-picker-results > button > svg { color: var(--accent); }
 .message-picker-empty { padding: 25px 12px; color: var(--muted); text-align: center; font-size: 8px; }
 .message-song-preview { width: min(780px, 100%); max-height: min(88svh, 820px); display: flex; flex-direction: column; overflow: hidden; padding: 30px; }
-.message-song-preview h2 { margin: 10px 0 5px; font-family: Georgia, serif; font-size: 24px; font-weight: 500; }
+.message-song-preview h2 { margin: 10px 0 5px; font-size: 24px; font-weight: 500; }
 .message-song-preview > p { margin: 0; color: var(--muted); font-size: 8px; }
 .message-song-preview-lyrics { min-height: 150px; flex: 1; overflow: auto; margin: 16px 0; padding: 14px; border: 1px solid var(--line); border-radius: 7px; background: var(--surface-soft); }
 .message-song-preview-lyrics > p { color: var(--muted); font-size: 9px; }
@@ -1042,7 +1042,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
   .message-picker-modal, .message-song-preview { padding: 26px 17px; }
 }
 .ministry-settings-page { display: grid; gap: 20px; }
-.settings-page-heading h1 { margin: 8px 0 4px; font-family: Georgia, "Times New Roman", serif; font-size: 31px; font-weight: 500; letter-spacing: -.7px; }
+.settings-page-heading h1 { margin: 8px 0 4px; font-size: 31px; font-weight: 500; letter-spacing: -.7px; }
 .settings-page-heading .eyebrow { color: var(--accent); }
 .settings-tabs { width: fit-content; display: flex; gap: 4px; padding: 4px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-soft); }
 .settings-tabs button { min-height: 34px; display: inline-flex; align-items: center; gap: 7px; padding: 0 14px; border: 0; border-radius: 6px; background: transparent; color: var(--muted-strong); font-size: 9px; cursor: pointer; }
@@ -1054,7 +1054,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 .settings-ministry-main { min-width: 0; flex: 1; }
 .settings-ministry-main > .eyebrow { color: var(--accent); }
 .settings-ministry-title-row { display: flex; align-items: center; gap: 12px; }
-.settings-ministry-title-row h2 { overflow: hidden; margin: 7px 0 14px; font-family: Georgia, serif; font-size: 22px; font-weight: 500; text-overflow: ellipsis; }
+.settings-ministry-title-row h2 { overflow: hidden; margin: 7px 0 14px; font-size: 22px; font-weight: 500; text-overflow: ellipsis; }
 .settings-ministry-title-row .text-button { flex: none; font-size: 8px; }
 .settings-name-form { display: flex; align-items: center; gap: 7px; margin: 7px 0 13px; }
 .settings-name-form input, .settings-add-role-form input { min-width: 0; height: 36px; flex: 1; padding: 0 9px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--ink); font-size: 9px; }
@@ -1065,7 +1065,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 .settings-invite-inline strong { margin-left: 5px; color: var(--ink); letter-spacing: 1px; }
 .settings-invite-inline .outline-button { min-height: 31px; height: 31px; padding: 0 9px; font-size: 8px; }
 .settings-section-title { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.settings-section-title h2 { margin: 0 0 4px; font-family: Georgia, serif; font-size: 19px; font-weight: 500; }
+.settings-section-title h2 { margin: 0 0 4px; font-size: 19px; font-weight: 500; }
 .settings-section-title p { margin: 0; color: var(--muted); font-size: 9px; }
 .settings-action-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .settings-action-card { min-width: 0; min-height: 82px; display: flex; align-items: center; gap: 11px; padding: 13px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); text-align: left; cursor: pointer; transition: border-color .16s, transform .16s; }
