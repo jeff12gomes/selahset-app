@@ -5,6 +5,7 @@ import {
   signInWithEmailAndPassword,
   signInWithPopup,
   GoogleAuthProvider,
+  getAdditionalUserInfo,
 } from 'firebase/auth';
 import { X } from 'lucide-react';
 import { auth, isFirebaseConfigured } from '../../lib/firebaseAuth';
@@ -12,10 +13,18 @@ import { SelahSetLogo } from '../brand/SelahSetLogo';
 
 interface LoginDialogProps {
   onClose: () => void;
+  startInRegistration?: boolean;
+  inviteName?: string;
+  onAuthenticated?: (isNewUser: boolean) => void;
 }
 
-export function LoginDialog({ onClose }: LoginDialogProps) {
-  const [isRegistering, setIsRegistering] = useState(false);
+export function LoginDialog({
+  onClose,
+  startInRegistration = false,
+  inviteName,
+  onAuthenticated,
+}: LoginDialogProps) {
+  const [isRegistering, setIsRegistering] = useState(startInRegistration);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [message, setMessage] = useState('');
@@ -37,6 +46,7 @@ export function LoginDialog({ onClose }: LoginDialogProps) {
       } else {
         await signInWithEmailAndPassword(auth, email, password);
       }
+      onAuthenticated?.(isRegistering);
       onClose();
     } catch (error) {
       setMessage(
@@ -76,7 +86,8 @@ export function LoginDialog({ onClose }: LoginDialogProps) {
     setMessage('');
     setIsSubmitting(true);
     try {
-      await signInWithPopup(auth, new GoogleAuthProvider());
+      const credential = await signInWithPopup(auth, new GoogleAuthProvider());
+      onAuthenticated?.(getAdditionalUserInfo(credential)?.isNewUser ?? false);
       onClose();
     } catch (error) {
       setMessage(
@@ -101,6 +112,11 @@ export function LoginDialog({ onClose }: LoginDialogProps) {
           <h2 id="login-title">{isRegistering ? 'Crie sua conta' : 'Bem-vindo de volta'}</h2>
           <p>Entre para preparar e organizar seus momentos de louvor.</p>
         </div>
+        {isRegistering && inviteName && (
+          <div className="invite-registration-banner">
+            CADASTRO NO {inviteName.toLocaleUpperCase('pt-BR')}
+          </div>
+        )}
         <form className="auth-form" onSubmit={handleSubmit}>
           <label>
             E-mail

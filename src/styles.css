@@ -229,7 +229,13 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 .google-sign-in { width: 100%; min-height: 42px; display: inline-flex; align-items: center; justify-content: center; gap: 9px; margin-top: 12px; border: 1px solid var(--line); border-radius: 7px; background: var(--surface); color: var(--ink); font-size: 11px; font-weight: 600; cursor: pointer; }
 .google-sign-in:disabled { opacity: .65; cursor: wait; }
 .google-mark { font-size: 16px; font-weight: 750; color: #4285f4; }
+.invite-registration-banner { margin-top: 20px; padding: 12px; border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--line)); border-radius: 7px; background: var(--accent-wash); color: var(--accent-strong); font-size: 11px; font-weight: 750; letter-spacing: .8px; text-align: center; }
 .auth-error-banner { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 24px; border-bottom: 1px solid color-mix(in srgb, #bd6a4e 30%, var(--line)); background: color-mix(in srgb, #bd6a4e 9%, var(--surface)); color: #bd6a4e; font-size: 11px; }
+.invite-confirmation-dialog { max-width: 430px; padding: 32px; }
+.invite-confirmation-dialog h2 { margin: 12px 0 7px; font-size: 21px; font-weight: 500; line-height: 1.35; }
+.invite-confirmation-dialog p { margin: 0; color: var(--muted); font-size: 11px; line-height: 1.5; }
+.invite-confirmation-actions { display: flex; justify-content: flex-end; gap: 9px; margin-top: 22px; }
+.invite-toast { position: fixed; z-index: 40; right: 22px; bottom: 22px; max-width: calc(100vw - 44px); padding: 12px 16px; border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--line)); border-radius: 8px; background: var(--surface); color: var(--accent-strong); box-shadow: var(--shadow); font-size: 11px; }
 .ministry-page { min-height: 100vh; background: var(--page); }
 .ministry-header { height: 75px; display: flex; align-items: center; justify-content: space-between; padding: 0 clamp(20px, 5vw, 72px); border-bottom: 1px solid var(--line); background: var(--surface); }
 .ministry-header-actions { display: flex; align-items: center; gap: 22px; }
@@ -326,6 +332,10 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 .dashboard-action-copy > strong { font-size: 25px; font-weight: 500; letter-spacing: .3px; }
 .dashboard-action-copy > span { overflow: hidden; color: var(--muted-strong); font-size: 9px; text-overflow: ellipsis; white-space: nowrap; }
 .dashboard-action-copy .dashboard-invite-code { color: var(--accent-strong); font-family: inherit; font-size: 17px; font-weight: 750; letter-spacing: 1.6px; }
+.invite-link-button { min-height: 32px; display: inline-flex; align-items: center; justify-content: center; padding: 0 12px; border: 1px solid var(--accent); border-radius: 7px; background: var(--ink); color: var(--page); font-size: 9px; font-weight: 750; letter-spacing: .9px; cursor: pointer; transition: background .16s, color .16s, opacity .16s; }
+.invite-link-button:hover:not(:disabled) { background: var(--accent); color: #000; }
+.invite-link-button:disabled { opacity: .5; cursor: not-allowed; }
+.dashboard-action-copy > .invite-link-button { justify-self: start; margin-top: 4px; }
 .copy-invite-button { width: 34px; height: 34px; flex: none; margin-left: auto; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 7px; background: var(--surface); color: var(--accent); cursor: pointer; }
 .copy-invite-button:hover { border-color: var(--accent); }
 .announcement-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 11px; }
@@ -1064,6 +1074,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 .settings-invite-inline > span { flex: 1; }
 .settings-invite-inline strong { margin-left: 5px; color: var(--ink); letter-spacing: 1px; }
 .settings-invite-inline .outline-button { min-height: 31px; height: 31px; padding: 0 9px; font-size: 8px; }
+.settings-invite-inline .invite-link-button { min-height: 31px; height: 31px; font-size: 8px; }
 .settings-section-title { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .settings-section-title h2 { margin: 0 0 4px; font-size: 19px; font-weight: 500; }
 .settings-section-title p { margin: 0; color: var(--muted); font-size: 9px; }
@@ -1102,6 +1113,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 .settings-modal-description { margin: 0 0 15px; color: var(--muted); font-size: 9px; line-height: 1.6; }
 .settings-invite-code { min-height: 72px; display: flex; align-items: center; justify-content: center; gap: 12px; margin: 18px 0; border: 1px dashed color-mix(in srgb, var(--accent) 45%, var(--line)); border-radius: 8px; background: var(--accent-wash); color: var(--accent-strong); }
 .settings-invite-code strong { font-size: 20px; letter-spacing: 3px; }
+.settings-modal-copy-status { margin: -7px 0 12px; color: var(--accent-strong); font-size: 10px; text-align: center; }
 .settings-modal-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
 .settings-modal-actions .outline-button, .settings-modal-actions .primary-button { min-height: 36px; font-size: 8px; }
 .settings-role-list, .settings-leader-list, .settings-template-list { max-height: 330px; overflow-y: auto; border: 1px solid var(--line); border-radius: 7px; background: var(--surface); }
@@ -1164,6 +1176,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
   .settings-ministry-title-row { align-items: flex-start; flex-direction: column; gap: 0; }
   .settings-ministry-title-row h2 { margin-bottom: 7px; font-size: 19px; }
   .settings-invite-inline .outline-button { width: 100%; justify-content: center; }
+  .settings-invite-inline .invite-link-button { width: 100%; }
   .settings-name-form { flex-wrap: wrap; }
   .settings-name-form input { flex-basis: 100%; }
   .settings-modal-actions { flex-direction: column; }

@@ -33,6 +33,7 @@ import {
 import type { User } from 'firebase/auth';
 import type { MinistryMembership, UserProfile } from '../../contexts/AuthContext';
 import { db } from '../../lib/firebase';
+import { createInviteLink } from '../../lib/inviteLink';
 
 const DEFAULT_ROLES = [
   'Vocalista',
@@ -374,6 +375,25 @@ export function MinistrySettingsPage({
     }
   }
 
+  async function copyInviteLink() {
+    if (!invite) {
+      setError('Este ministério ainda não possui código de convite.');
+      return;
+    }
+    try {
+      await setDoc(
+        doc(db, 'churchInvites', invite),
+        { churchId, churchName: ministryName },
+        { merge: true },
+      );
+      await navigator.clipboard.writeText(createInviteLink(invite));
+      setError('');
+      setNotice('Link de convite copiado!');
+    } catch (copyError) {
+      showError(copyError);
+    }
+  }
+
   async function rotateInviteCode() {
     if (!leader) return;
     const nextCode = makeInviteCode();
@@ -406,6 +426,10 @@ export function MinistrySettingsPage({
         }
         transaction.set(nextInviteRef, {
           churchId,
+          churchName:
+            typeof churchSnapshot.data().name === 'string'
+              ? churchSnapshot.data().name
+              : 'Ministério',
           createdBy: user.uid,
           createdAt: serverTimestamp(),
         });
@@ -751,6 +775,9 @@ export function MinistrySettingsPage({
                 <button className="outline-button" disabled={!invite} onClick={() => void copyInvitation()}>
                   <Copy size={14} /> Copiar convite
                 </button>
+                <button className="invite-link-button" disabled={!invite} onClick={() => void copyInviteLink()}>
+                  LINK CONVITE
+                </button>
               </div>
             </div>
           </section>
@@ -841,7 +868,11 @@ export function MinistrySettingsPage({
                 <h2 id="settings-modal-title">Convidar membros</h2>
                 <p className="settings-modal-description">Compartilhe o código para que outras pessoas entrem neste ministério.</p>
                 <div className="settings-invite-code"><KeyRound size={19} /><strong>{invite || 'Código indisponível'}</strong></div>
+                {notice && <p className="settings-modal-copy-status" role="status">{notice}</p>}
                 <div className="settings-modal-actions">
+                  <button className="invite-link-button" disabled={!invite} onClick={() => void copyInviteLink()}>
+                    LINK CONVITE
+                  </button>
                   <button className="outline-button" disabled={!invite} onClick={() => void copyInvitation()}><Clipboard size={14} /> Copiar convite para WhatsApp</button>
                   {leader && <button className="primary-button" disabled={isSaving} onClick={() => void rotateInviteCode()}><Plus size={14} /> {isSaving ? 'Gerando…' : 'Gerar novo código'}</button>}
                 </div>

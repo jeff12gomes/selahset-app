@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowDownAZ,
   ArrowRight,
@@ -54,10 +54,21 @@ function normalizeText(value: string) {
 export default function App() {
   const authState = useAuth();
   const activeProfile = authState.profile;
+  const {
+    pendingInvite,
+    clearPendingInvite,
+    joinChurch,
+    selectMinistry,
+  } = authState;
   const [splashVisible, setSplashVisible] = useState(true);
   const [onboardingVisible, setOnboardingVisible] = useState(false);
   const [loginVisible, setLoginVisible] = useState(false);
   const [ministryVisible, setMinistryVisible] = useState(false);
+  const [inviteConfirmationVisible, setInviteConfirmationVisible] = useState(false);
+  const [inviteSubmitting, setInviteSubmitting] = useState(false);
+  const [inviteToast, setInviteToast] = useState('');
+  const [autoJoinInviteCode, setAutoJoinInviteCode] = useState<string | null>(null);
+  const autoJoinInProgress = useRef<string | null>(null);
   const [theme, setTheme] = useState<Theme>(readStoredTheme);
   const [query, setQuery] = useState('');
   const [section, setSection] = useState<SectionFilter>('todos');
@@ -94,6 +105,67 @@ export default function App() {
     authState.status,
     authState.user,
   ]);
+
+  useEffect(() => {
+    if (!pendingInvite) {
+      setInviteConfirmationVisible(false);
+      setAutoJoinInviteCode(null);
+      autoJoinInProgress.current = null;
+      return;
+    }
+
+    setOnboardingVisible(false);
+
+    if (authState.status === 'unauthenticated') {
+      setLoginVisible(true);
+      setInviteConfirmationVisible(false);
+      return;
+    }
+
+    if (authState.status !== 'ready' || !authState.user) return;
+    setLoginVisible(false);
+
+    if (authState.ministries.some((ministry) => ministry.id === pendingInvite.churchId)) {
+      selectMinistry(pendingInvite.churchId);
+      clearPendingInvite();
+      setInviteConfirmationVisible(false);
+      setInviteToast(`Você já faz parte de ${pendingInvite.churchName}`);
+      return;
+    }
+
+    if (autoJoinInviteCode === pendingInvite.code) {
+      setInviteConfirmationVisible(false);
+      if (autoJoinInProgress.current === pendingInvite.code) return;
+      autoJoinInProgress.current = pendingInvite.code;
+      void (async () => {
+        const joined = await joinChurch(pendingInvite.code);
+        autoJoinInProgress.current = null;
+        if (joined) {
+          clearPendingInvite();
+        } else {
+          setAutoJoinInviteCode(null);
+        }
+      })();
+      return;
+    }
+
+    setInviteConfirmationVisible(true);
+  }, [
+    authState.ministries,
+    authState.status,
+    authState.user,
+    autoJoinInviteCode,
+    clearPendingInvite,
+    joinChurch,
+    pendingInvite,
+    selectMinistry,
+  ]);
+
+  useEffect(() => {
+    if (!inviteToast) return;
+    const timer = window.setTimeout(() => setInviteToast(''), 3500);
+    return () => window.clearTimeout(timer);
+  }, [inviteToast]);
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -167,11 +239,65 @@ export default function App() {
     ministryVisible
   ) {
     return (
-      <MinistryWorkspace
-        mode={authState.ministries.length > 0 ? 'ministry' : 'setup'}
-        profile={activeProfile}
-        onOpenLibrary={() => setMinistryVisible(false)}
-      />
+      <>
+        {authState.inviteError && (
+          <div className="auth-error-banner" role="alert">
+            <span>{authState.inviteError}</span>
+            <button className="text-button" onClick={authState.clearError}>Fechar</button>
+          </div>
+        )}
+        <MinistryWorkspace
+          mode={authState.ministries.length > 0 ? 'ministry' : 'setup'}
+          profile={activeProfile}
+          onOpenLibrary={() => setMinistryVisible(false)}
+        />
+        {inviteConfirmationVisible && pendingInvite && (
+          <div className="modal-backdrop ministry-modal-backdrop">
+            <section
+              className="dialog-card invite-confirmation-dialog"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="invite-confirmation-title"
+            >
+              <span className="eyebrow">LINK DE CONVITE</span>
+              <h2 id="invite-confirmation-title">
+                Deseja mesmo ingressar no {pendingInvite.churchName}?
+              </h2>
+              <p>Você poderá acessar e participar deste ministério pela sua conta.</p>
+              <div className="invite-confirmation-actions">
+                <button
+                  className="outline-button"
+                  disabled={inviteSubmitting}
+                  onClick={() => {
+                    clearPendingInvite();
+                    setInviteConfirmationVisible(false);
+                  }}
+                >
+                  Cancelar
+                </button>
+                <button
+                  className="primary-button"
+                  disabled={inviteSubmitting}
+                  onClick={() => {
+                    setInviteSubmitting(true);
+                    void (async () => {
+                      const joined = await joinChurch(pendingInvite.code);
+                      setInviteSubmitting(false);
+                      if (joined) {
+                        clearPendingInvite();
+                        setInviteConfirmationVisible(false);
+                      }
+                    })();
+                  }}
+                >
+                  {inviteSubmitting ? 'Entrando…' : 'Sim, ingressar'}
+                </button>
+              </div>
+            </section>
+          </div>
+        )}
+        {inviteToast && <div className="invite-toast" role="status">{inviteToast}</div>}
+      </>
     );
   }
 
@@ -235,9 +361,9 @@ export default function App() {
             </button>
           </div>
         </header>
-        {authState.error && (
+        {(authState.error || authState.inviteError) && (
           <div className="auth-error-banner" role="alert">
-            <span>{authState.error}</span>
+            <span>{authState.error || authState.inviteError}</span>
             {authState.status === 'error' ? (
               <button className="text-button" onClick={() => void authState.retryProfile()}>
                 Tentar novamente
@@ -447,7 +573,16 @@ export default function App() {
 
       {loginVisible && (
         <Suspense fallback={null}>
-          <LoginDialog onClose={() => setLoginVisible(false)} />
+          <LoginDialog
+            onClose={() => setLoginVisible(false)}
+            startInRegistration={Boolean(pendingInvite)}
+            inviteName={pendingInvite?.churchName}
+            onAuthenticated={(isNewUser) => {
+              setAutoJoinInviteCode(
+                isNewUser ? pendingInvite?.code ?? null : null,
+              );
+            }}
+          />
         </Suspense>
       )}
     </div>

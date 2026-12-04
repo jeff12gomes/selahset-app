@@ -27,6 +27,7 @@ import {
 import type { User } from 'firebase/auth';
 import { db } from '../../lib/firebase';
 import type { MinistryMembership } from '../../contexts/AuthContext';
+import { createInviteLink } from '../../lib/inviteLink';
 
 type QuickAction = 'availability' | 'schedules' | 'birthdays';
 type Member = {
@@ -505,6 +506,29 @@ export function MinistryHomePage({
     }
   }
 
+  async function copyInviteLink() {
+    if (!code) {
+      setCopyMessage('O ministério ainda não possui código de convite.');
+      return;
+    }
+    try {
+      await setDoc(
+        doc(db, 'churchInvites', code),
+        { churchId, churchName },
+        { merge: true },
+      );
+      await navigator.clipboard.writeText(createInviteLink(code));
+      setCopyMessage('Link de convite copiado!');
+      window.setTimeout(() => setCopyMessage(''), 2200);
+    } catch (copyError) {
+      setCopyMessage(
+        copyError instanceof Error
+          ? `Não foi possível copiar o link de convite: ${copyError.message}`
+          : 'Não foi possível copiar o link de convite.',
+      );
+    }
+  }
+
   function scrollToBirthdays() {
     document.getElementById('ministry-birthdays')?.scrollIntoView({ behavior: 'smooth' });
   }
@@ -600,6 +624,13 @@ export function MinistryHomePage({
             <small>MEU CÓDIGO DE CONVITE</small>
             <strong className="dashboard-invite-code">{code ?? 'Sem código'}</strong>
             <span>{copyMessage || 'Convide pessoas para seu ministério'}</span>
+            <button
+              className="invite-link-button"
+              disabled={!code}
+              onClick={() => void copyInviteLink()}
+            >
+              LINK CONVITE
+            </button>
           </span>
           <button
             className="copy-invite-button"

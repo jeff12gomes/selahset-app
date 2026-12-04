@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SelahSet — Página não encontrada</title>
+    <script>
+      const path = window.location.pathname.replace(/\/+$/, '');
+      let code = '';
+      try {
+        code = decodeURIComponent(path.split('/').pop() || '').toUpperCase();
+      } catch {
+        code = '';
+      }
+      if (/^[A-Z0-9]{8}$/.test(code)) {
+        const basePath = path.slice(0, path.lastIndexOf('/') + 1) || '/';
+        const destination = new URL(basePath, window.location.origin);
+        destination.searchParams.set('convite', code);
+        window.location.replace(destination);
+      }
+    </script>
+  </head>
+  <body>
+    <main>
+      <h1>Página não encontrada</h1>
+      <p>O endereço acessado não existe no SelahSet.</p>
+      <a href="./">Voltar ao SelahSet</a>
+    </main>
+  </body>
+</html>

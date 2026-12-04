@@ -35,17 +35,26 @@ export interface MinistryMembership {
   inviteCode: string | null;
 }
 
+export interface PendingInvite {
+  code: string;
+  churchId: string;
+  churchName: string;
+}
+
 type AuthStatus = 'loading' | 'unauthenticated' | 'ready' | 'error';
 
 interface AuthContextValue {
   user: User | null;
   profile: UserProfile | null;
   ministries: MinistryMembership[];
+  pendingInvite: PendingInvite | null;
   activeChurchId: string | null;
   status: AuthStatus;
   error: string | null;
+  inviteError: string | null;
   retryProfile: () => Promise<void>;
   clearError: () => void;
+  clearPendingInvite: () => void;
   createChurch: (name: string) => Promise<boolean>;
   joinChurch: (code: string) => Promise<boolean>;
   selectMinistry: (churchId: string) => void;
@@ -57,6 +66,8 @@ interface AuthContextValue {
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
+
+const PENDING_INVITE_KEY = 'selahset-pending-invite';
 
 function firestoreErrorMessage(error: unknown) {
   const code =
@@ -79,6 +90,30 @@ function firestoreErrorMessage(error: unknown) {
     return `Não foi possível concluir a operação no Firestore: ${error.message}`;
   }
   return 'Não foi possível acessar o Firestore. Tente novamente.';
+}
+
+function readInviteCodeFromUrl() {
+  const url = new URL(window.location.href);
+  const hashCode = /^#\/convite\/([^/?#]+)/i.exec(url.hash)?.[1];
+  const pathCode = url.pathname.split('/').filter(Boolean).at(-1);
+  const rawCode = url.searchParams.get('convite') ?? hashCode ?? pathCode;
+  if (!rawCode) return null;
+
+  try {
+    const code = decodeURIComponent(rawCode).trim().toUpperCase();
+    return /^[A-Z0-9]{8}$/.test(code) ? code : null;
+  } catch {
+    return null;
+  }
+}
+
+function cleanInviteCodeFromUrl() {
+  const url = new URL(window.location.href);
+  const basePath = new URL(import.meta.env.BASE_URL, url.origin).pathname;
+  url.pathname = basePath;
+  url.searchParams.delete('convite');
+  if (/^#\/convite\//i.test(url.hash)) url.hash = '';
+  window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`);
 }
 
 function inviteCode() {
@@ -113,10 +148,69 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [ministries, setMinistries] = useState<MinistryMembership[]>([]);
+  const [pendingInvite, setPendingInvite] = useState<PendingInvite | null>(null);
   const [activeChurchId, setActiveChurchId] = useState<string | null>(null);
   const [status, setStatus] = useState<AuthStatus>('loading');
   const [error, setError] = useState<string | null>(null);
+  const [inviteError, setInviteError] = useState<string | null>(null);
   const requestId = useRef(0);
+
+  useEffect(() => {
+    const urlCode = readInviteCodeFromUrl();
+    const storedCode = urlCode ?? sessionStorage.getItem(PENDING_INVITE_KEY);
+    if (!storedCode) return;
+    const code: string = storedCode;
+
+    if (urlCode) {
+      sessionStorage.setItem(PENDING_INVITE_KEY, urlCode);
+      cleanInviteCodeFromUrl();
+    }
+
+    let active = true;
+    setInviteError(null);
+    async function loadInvite() {
+      try {
+        const inviteSnapshot = await getDoc(doc(db, 'churchInvites', code));
+        if (!inviteSnapshot.exists()) {
+          throw new Error('Código de convite inválido ou expirado.');
+        }
+
+        const inviteData = inviteSnapshot.data();
+        const churchId = inviteData.churchId;
+        if (typeof churchId !== 'string') {
+          throw new Error('Este código de convite não está vinculado a um ministério.');
+        }
+
+        let churchName =
+          typeof inviteData.churchName === 'string' ? inviteData.churchName : '';
+        if (!churchName) {
+          const churchSnapshot = await getDoc(doc(db, 'churches', churchId));
+          if (!churchSnapshot.exists()) {
+            throw new Error('O ministério deste convite não foi encontrado.');
+          }
+          const churchData = churchSnapshot.data();
+          churchName = typeof churchData.name === 'string' ? churchData.name : '';
+        }
+        if (active) {
+          setPendingInvite({
+            code,
+            churchId,
+            churchName: churchName || 'Ministério',
+          });
+        }
+      } catch (inviteLoadError) {
+        if (active) {
+          setInviteError(firestoreErrorMessage(inviteLoadError));
+          sessionStorage.removeItem(PENDING_INVITE_KEY);
+        }
+      }
+    }
+
+    void loadInvite();
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const loadProfile = useCallback(async (currentUser: User) => {
     const request = ++requestId.current;
@@ -288,6 +382,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (user) await loadProfile(user);
   }, [loadProfile, user]);
 
+  const clearPendingInvite = useCallback(() => {
+    sessionStorage.removeItem(PENDING_INVITE_KEY);
+    setPendingInvite(null);
+  }, []);
+
   const updateProfile = useCallback(
     async (operation: (currentUser: User) => Promise<UserProfile>) => {
       if (!user) {
@@ -370,6 +469,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           );
           transaction.set(inviteRef, {
             churchId: churchRef.id,
+            churchName,
             createdAt: serverTimestamp(),
           });
           transaction.set(
@@ -556,11 +656,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         user,
         profile,
         ministries,
+        pendingInvite,
         activeChurchId,
         status,
         error,
+        inviteError,
         retryProfile,
-        clearError: () => setError(null),
+        clearError: () => {
+          setError(null);
+          setInviteError(null);
+        },
+        clearPendingInvite,
         createChurch,
         joinChurch,
         selectMinistry,
